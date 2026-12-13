@@ -60,9 +60,10 @@ Exportieren schreibt dasselbe Format. So lässt sich ein Plan in einer Tabelle �
 
 Skripte, Serien und alte Prüfungen gehören nicht in ein öffentliches Repo. Wer sie trotzdem auf jedem Gerät mit einem Tipp öffnen will, legt sie in ein eigenes **privates** GitHub-Repo und verbindet es im Reiter Lernphase unter Plan verwalten.
 
-1. Privates Repo anlegen und die Unterlagen hochladen. Die Pfade im Repo müssen denen in der Spalte `quellen` entsprechen: Steht im Plan `Analysis 3/Serien/Serie_5.pdf`, liegt die Datei im Repo unter genau diesem Pfad.
-2. Einen Token erstellen, der nur dieses eine Repo lesen darf (fine-grained, „Only select repositories“, Recht „Contents: Read-only“). Der Link dazu steht auf der Seite.
+1. Ein privates Repo anlegen.
+2. Einen Token erstellen, der nur für dieses eine Repo gilt (fine-grained, „Only select repositories“, Recht „Contents“). Zum Hochladen über die Seite braucht er „Read and write“, nur zum Öffnen reicht „Read-only“. Der Link dazu steht auf der Seite.
 3. Repo und Token unter Plan verwalten eintragen. Der Name des Repos wird mit dem Plan synchronisiert, der Token bleibt im Browser des jeweiligen Geräts.
+4. Am Rechner „Unterlagen hochladen“ wählen und den Ordner angeben, auf den sich die Pfade in der Spalte `quellen` beziehen. Die Seite lädt nur hoch, was der Plan nennt, dazu den Ordner `Tagesblaetter` und die Dateien, auf die ein Blatt verweist oder die in `Tagesblaetter/_dateien.txt` stehen. Was schon unverändert im Repo liegt, wird übersprungen. Versteckte Dateien bleiben draussen. Man kann die Dateien auch selbst ins Repo legen, solange die Pfade stimmen.
 
 Danach öffnen sich PDFs aus dem Plan in einem neuen Tab, auch mit Seitenangabe wie `Skript.pdf#page=12`. Texte, Bilder und Ordner zeigt die Seite selbst an. Einmal geöffnete Dateien merkt sich der Browser, „Token entfernen“ löscht sie wieder.
 
