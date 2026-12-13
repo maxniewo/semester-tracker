@@ -34,7 +34,7 @@ Im Reiter Lernphase trägst du Prüfungen und Lernblöcke ein oder importierst e
 - **Lernblöcke** haben ein Datum, ein Fach, geplante Stunden und eine Aufgabe. Das Kästchen hakt einen Block ab. Blöcke aus vergangenen Tagen, die noch offen sind, landen im Rückstand. Dort holst du sie nach oder streichst sie bewusst, dann zählen sie nicht mehr.
 - **Prüfungen** geben pro Fach den Countdown. **Termine und freie Tage** stehen im Plan, zählen aber nicht zum Fortschritt.
 - **Optionale Blöcke** zählen erst, wenn du sie abhakst.
-- **Material:** Links öffnen sich direkt. Dateien auf deinem Gerät kann eine Webseite nicht öffnen, ein Tipp kopiert deshalb den Pfad. Pro Fach kannst du Links hinterlegen, zum Beispiel zur Kursseite.
+- **Material:** Links öffnen sich direkt. Dateien auf deinem Gerät kann eine Webseite nicht öffnen, ein Tipp kopiert deshalb den Pfad. Liegen deine Unterlagen in einem privaten Repo, gehen sie mit einem Tipp auf (siehe unten). Pro Fach kannst du Links hinterlegen, zum Beispiel zur Kursseite.
 - **Stand:** Der Balken zeigt die erledigten Stunden, der Strich das Soll bis heute. Jedes Kästchen im Massband ist ein Tag.
 
 ### CSV-Datei
@@ -56,12 +56,27 @@ Eine Zeile pro Eintrag, in der ersten Zeile stehen die Spaltennamen. Als Trennze
 
 Exportieren schreibt dasselbe Format. So lässt sich ein Plan in einer Tabelle ändern und wieder importieren oder weitergeben.
 
+### Unterlagen aus einem privaten Repo
+
+Skripte, Serien und alte Prüfungen gehören nicht in ein öffentliches Repo. Wer sie trotzdem auf jedem Gerät mit einem Tipp öffnen will, legt sie in ein eigenes **privates** GitHub-Repo und verbindet es im Reiter Lernphase unter Plan verwalten.
+
+1. Privates Repo anlegen und die Unterlagen hochladen. Die Pfade im Repo müssen denen in der Spalte `quellen` entsprechen: Steht im Plan `Analysis 3/Serien/Serie_5.pdf`, liegt die Datei im Repo unter genau diesem Pfad.
+2. Einen Token erstellen, der nur dieses eine Repo lesen darf (fine-grained, „Only select repositories“, Recht „Contents: Read-only“). Der Link dazu steht auf der Seite.
+3. Repo und Token unter Plan verwalten eintragen. Der Name des Repos wird mit dem Plan synchronisiert, der Token bleibt im Browser des jeweiligen Geräts.
+
+Danach öffnen sich PDFs aus dem Plan in einem neuen Tab, auch mit Seitenangabe wie `Skript.pdf#page=12`. Texte, Bilder und Ordner zeigt die Seite selbst an. Einmal geöffnete Dateien merkt sich der Browser, „Token entfernen“ löscht sie wieder.
+
+**Tagesblätter:** Liegt im Repo ein Ordner `Tagesblaetter` und beginnt ein Dateiname darin mit der `id` eines Eintrags (zum Beispiel `2027-01-12-VM_Analysis.html`), bekommt der Eintrag den Knopf „Tagesblatt“. HTML-Blätter laufen in einem abgeschotteten Rahmen (`sandbox`), sie kommen also weder an deine Einträge noch an deine Token. Verweise im Blatt auf andere Dateien im Repo (`../Analysis 3/Serien/Serie_5.pdf`) funktionieren.
+
+Ohne Repo und Token ändert sich nichts, und in diesem öffentlichen Repo liegt keine dieser Dateien.
+
 ## Daten und Privatsphäre
 
 - Es gibt keinen Server und kein Konto. Deine Einträge liegen im Browser (localStorage).
 - Optional kannst du sie über einen GitHub-Token mit dem Recht `gist` in einem privaten Gist auf deinem eigenen Konto speichern. So bleiben mehrere Geräte synchron.
 - Geteilte Presets enthalten nur Semesterdaten und Kurse, keine Einträge und keinen Lernplan.
 - Der Lernplan gehört zu deinen Einträgen. Er wird nur über deinen eigenen Sync oder als Datei weitergegeben, die du selbst exportierst.
+- Unterlagen aus einem privaten Repo holt dein Browser direkt bei GitHub. Der Token dafür liegt nur im Browser, er steht weder im Sync noch im Backup.
 
 ## Selbst hosten
 

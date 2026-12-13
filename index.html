@@ -394,6 +394,24 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
 #plan-new { display: flex; flex-direction: column; gap: 10px; }
 #plan-new:empty { display: none; }
 #plan-new .editor { margin: 0; background: var(--sheet); }
+/* Unterlagen aus dem privaten Repo: Dateien zum Antippen und der Leser für Tagesblätter */
+.src.file { color: var(--blue); border-color: currentColor; }
+.src.busy { cursor: progress; border-style: dashed; }
+.src.bad { color: var(--red); border-color: currentColor; }
+.reader { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--sheet); color: var(--ink); flex-direction: column; }
+.reader[open] { display: flex; }
+.reader-bar { display: flex; align-items: center; gap: 6px 10px; padding: 8px 12px; border-bottom: 1.5px solid var(--line); flex-wrap: wrap; flex: none; }
+.reader-ttl { font-family: var(--f-display); font-weight: 700; font-size: 16px; text-transform: uppercase; letter-spacing: .06em; min-width: 0; flex: 1 1 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 520px) { .reader-bar .wide { display: none; } .reader-bar { padding: 6px 10px; } }
+.reader-msg { flex: none; padding: 6px 12px; border-bottom: 1px solid var(--hair); font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.reader-msg.bad { color: var(--red); }
+.reader-body { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; -webkit-overflow-scrolling: touch; }
+.reader-body iframe { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; background: #fff; }
+.reader-body pre { margin: 0; padding: 16px; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--f-mono); font-size: 13px; line-height: 1.55; max-width: 100ch; }
+.reader-body img { max-width: 100%; height: auto; margin: 16px auto; display: block; }
+.reader-body .empty, .reader-body .err { margin: 16px; }
+.flist { padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+#pm-files { border-top: 1px dashed var(--hair); padding-top: 10px; }
 @media (max-width: 760px) {
   body { padding-left: 10px; padding-right: 10px; }
   .wrap { padding: 0 12px 18px; gap: 20px; }
@@ -576,6 +594,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
           <span class="row" id="today-info"></span>
         </div>
         <div class="memo" id="plan-memo" hidden></div>
+        <p class="hint" id="files-hint" hidden></p>
         <div class="pblist" id="plan-today"></div>
         <p class="hint" id="plan-next" hidden></p>
       </div>
@@ -636,6 +655,29 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
           <label class="fld"><span>Merkzettel (steht oben bei Heute)</span><textarea class="inp" id="plan-note-in" maxlength="600" rows="3" placeholder="z. B. Erst selbst rechnen, dann die Lösung ansehen."></textarea></label>
           <label class="fld"><span>Ordner deiner Unterlagen (optional)</span><input class="inp" id="plan-base" type="text" maxlength="200" autocomplete="off" spellcheck="false" placeholder="z. B. ~/Uni/"></label>
           <p class="hint">Eine Webseite darf keine Dateien auf deinem Gerät öffnen. Ein Tipp auf eine Datei im Plan kopiert deshalb ihren Pfad, und der Ordner von hier wird vorne angehängt. Auf dem Mac fügst du den Pfad im Finder mit ⌘⇧G ein. Links im Plan öffnen sich direkt.</p>
+        </div>
+        <div class="stack" id="pm-files">
+          <div class="sub-h"><span>Unterlagen direkt öffnen (optional)</span></div>
+          <p class="hint">Liegen deine Unterlagen in einem privaten GitHub-Repo, öffnet ein Tipp auf eine Datei im Plan sie direkt, auf jedem Gerät. Die Seite holt sie mit einem Token, der nur dieses Repo lesen darf und nur in diesem Browser liegt. Der Name des Repos wandert mit deinem Plan über den Sync mit.</p>
+          <label class="fld"><span>Privates Repo</span><input class="inp" id="plan-repo" type="text" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="dein-name/unterlagen"></label>
+          <div class="row" id="files-off">
+            <input class="inp" id="files-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub-Token für die Unterlagen">
+            <button class="btn primary" id="files-connect" type="button">Verbinden</button>
+          </div>
+          <div class="row" id="files-on" hidden>
+            <span class="hint" id="files-state"></span>
+            <button class="btn" id="files-reload" type="button">Neu laden</button>
+            <button class="btn" id="files-logout" type="button">Token entfernen</button>
+          </div>
+          <div class="err" id="files-err" hidden></div>
+          <details class="faq">
+            <summary>So richtest du es ein</summary>
+            <p><b>1. Repo anlegen.</b> Leg auf GitHub ein <b>privates</b> Repo an und lad deine Unterlagen hoch. Die Dateien müssen dort unter denselben Pfaden liegen wie im Plan: Steht im Plan „Analysis 3/Serien/Serie_5.pdf“, liegt die Datei im Repo im Ordner „Analysis 3/Serien“.</p>
+            <p><b>2. Token erstellen.</b> <a href="https://github.com/settings/personal-access-tokens/new?name=Semester-Tracker+Unterlagen&amp;description=Liest+die+Unterlagen+f%C3%BCr+den+Semester-Tracker&amp;expires_in=180&amp;contents=read" target="_blank" rel="noopener">Öffne diese GitHub-Seite</a>. Wähl bei „Repository access“ den Punkt „Only select repositories“ und dort dein Repo. Das Leserecht „Contents“ ist schon eingestellt. Dann ganz unten „Generate token“.</p>
+            <p><b>3. Verbinden.</b> Trag oben das Repo ein, füg den Token ein und tipp auf Verbinden. Auf jedem weiteren Gerät brauchst du nur noch den Token.</p>
+            <p><b>Tagesblätter:</b> Liegt im Repo ein Ordner „Tagesblaetter“ und beginnt ein Dateiname darin mit der id eines Eintrags, bekommt der Eintrag den Knopf „Tagesblatt“. Blätter als HTML öffnen sich hier in der Seite, abgeschottet von deinen Daten. Verweise im Blatt auf andere Dateien im Repo funktionieren.</p>
+            <p>Geöffnete Dateien merkt sich der Browser, damit sie beim nächsten Mal sofort da sind. „Token entfernen“ löscht sie wieder von diesem Gerät.</p>
+          </details>
         </div>
         <div class="sub-h"><span>Plan als Datei</span></div>
         <div class="row">
@@ -788,6 +830,17 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   </div>
 </div>
 
+<dialog class="reader" id="reader" aria-labelledby="reader-ttl">
+  <div class="reader-bar">
+    <button class="btn" id="reader-back" type="button" hidden>‹ Zurück</button>
+    <span class="reader-ttl" id="reader-ttl"></span>
+    <button class="btn ok" id="reader-done" type="button" hidden></button>
+    <button class="btn" id="reader-close" type="button" aria-label="Schliessen"><span class="wide">Schliessen </span>✕</button>
+  </div>
+  <div class="reader-msg" id="reader-msg" hidden></div>
+  <div class="reader-body" id="reader-body"></div>
+</dialog>
+
 <script>
 (function () {
   "use strict";
@@ -874,7 +927,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   //   c:<kurs>     -> { start: Woche von Serie 1, count: Anzahl Serien | null, every: 1 = jede Woche, 2 = alle 2 Wochen }
   //   m:w<kw>_<termin> -> { s: "missed" | "done" | null }   (kw = Kalenderwoche des Semesterstarts + Wochenindex)
   //   s:<kurs>:<n> -> { s: "wip" | "done" | null }
-  //   lp           -> Lernplan: { note, base, blocks: [{ id, d: "JJJJ-MM-TT", s, e, sl, f: Fach, k: Art, t: Aufgabe, q: [Quellen], h: Stunden, o: optional, x: Prüfung }], del }
+  //   lp           -> Lernplan: { note, base, repo: "name/repo" mit den Unterlagen, blocks: [{ id, d: "JJJJ-MM-TT", s, e, sl, f: Fach, k: Art, t: Aufgabe, q: [Quellen], h: Stunden, o: optional, x: Prüfung }], del }
   //   l:<block>    -> { s: "done" | "skip" | null }
   //   lf:<fach>    -> { links: [{ t, u }] }
   const LS_DATA = "semester-tracker:data", LS_TOKEN = "semester-tracker:token", LS_GIST = "semester-tracker:gist",
@@ -1694,6 +1747,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   const mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3);
   const span = (s, e) => (s && e && mins(e) > mins(s) ? Math.round((mins(e) - mins(s)) / 60 * 100) / 100 : 0);
   const safeUrl = (u) => { try { const x = new URL(u); return x.protocol === "https:" || x.protocol === "http:" ? x.href : ""; } catch (e) { return ""; } };
+  const repoOk = (v) => { const m = /^(?:https?:\/\/github\.com\/)?([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100}?)(?:\.git)?\/?$/.exec(str(v, 200)); return m ? m[1] + "/" + m[2] : ""; };
   const isStudy = (b) => !b.x && b.h > 0;
   const timeText = (b) => (b.s ? (b.e ? b.s + "–" + b.e : b.s) : b.sl);
 
@@ -1713,12 +1767,12 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     blocks.forEach((b, i) => { b.i = i; });
     blocks.sort((a, b) => a.d.localeCompare(b.d) || a.i - b.i);
     const byDay = {}; blocks.forEach(b => { (byDay[b.d] = byDay[b.d] || []).push(b); });
-    return { note: strML(lp.note, 600), base: str(lp.base, 200), blocks, byDay, days: Object.keys(byDay).sort() };
+    return { note: strML(lp.note, 600), base: str(lp.base, 200), repo: repoOk(lp.repo), blocks, byDay, days: Object.keys(byDay).sort() };
   }
   const pState = (b) => { const x = items["l:" + b.id]; return x ? x.s : null; };
   function savePlan(blocks, extra) {
     const cur = items.lp && typeof items.lp === "object" && !items.lp.del ? items.lp : {};
-    setItem("lp", Object.assign({ note: strML(cur.note, 600), base: str(cur.base, 200) }, extra, {
+    setItem("lp", Object.assign({ note: strML(cur.note, 600), base: str(cur.base, 200), repo: repoOk(cur.repo) }, extra, {
       blocks: blocks.map(b => ({ id: b.id, d: b.d, s: b.s, e: b.e, sl: b.sl, f: b.f, k: b.k, t: b.t, q: b.q, h: b.h, o: b.o, x: b.x })) }));
   }
   const subjLinks = (f) => {
@@ -1795,6 +1849,8 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     b.q.forEach(v => {
       const p = srcParts(v);
       if (p.url) { box.append(linkChip(p.label, p.url)); return; }
+      const hit = findSrc(v);
+      if (hit) { box.append(hit.file ? fileChip(hit.file, p.label, hit.frag) : dirChip(hit.dir, p.label)); return; }
       const full = fullPath(v), c = button("src", p.label, () => copyText(full, c, p.label));
       c.title = full + " · Tippen kopiert den Pfad"; box.append(c);
     });
@@ -1820,7 +1876,8 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     const head = button("pb-head", null, () => { pOpen.set(key, !open); drawPlan(); });
     head.setAttribute("aria-expanded", String(open));
     const ttl = el("span", "pb-ttl"); ttl.append(el("span", "pb-subj", subj));
-    const meta = [b.x ? "" : b.k, study ? hrs(b.h) + " h" : "", b.o ? "optional" : "", study && st === "skip" ? "gestrichen" : ""].filter(Boolean);
+    const sheets = sheetsOf(b);
+    const meta = [b.x ? "" : b.k, study ? hrs(b.h) + " h" : "", b.o ? "optional" : "", study && st === "skip" ? "gestrichen" : "", sheets.length ? "mit Blatt" : ""].filter(Boolean);
     if (meta.length) ttl.append(el("span", "pb-kind", meta.join(" · ")));
     head.append(el("span", "pb-time", ctx === "late" ? dayLabel(b.d) : timeText(b)), ttl, el("span", "pb-sum", b.t));
     main.append(head);
@@ -1829,6 +1886,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
       if (study && b.t) body.append(el("p", "pb-task", b.t));
       const src = srcList(b); if (src) body.append(src);
       const acts = el("div", "row");
+      sheets.forEach((en, i) => { const c = button("btn primary", "Tagesblatt" + (sheets.length > 1 ? " " + (i + 1) : ""), () => openEntry(en, "", c, b.id)); c.title = en.path; acts.append(c); });
       if (study) {
         if (st === "done") acts.append(button("btn", "Doch nicht erledigt", () => setState(b, null)));
         else if (st === "skip") acts.append(button("btn", "Wieder aufnehmen", () => setState(b, null)));
@@ -1849,6 +1907,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     let keep = null;
     if (act && act.id && /^p[el]-/.test(act.id) && panel.contains(act)) { keep = { id: act.id }; try { keep.a = act.selectionStart; keep.b = act.selectionEnd; } catch (e) {} }
     const has = !!pi;
+    ensureFiles();
     $("empty-plan").hidden = has || !!pEdit || !!pImp; $("main-plan").hidden = !has;
     const top = $("plan-new"); top.replaceChildren();
     if (pMsg) top.append(el("div", pMsg.bad ? "err" : "note", pMsg.text));
@@ -1857,9 +1916,9 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     if (has) { renderToday(pi); renderLate(pi); renderStand(pi); renderPlanWeeks(pi); }
     // Wird die Zeile des offenen Editors gerade nicht gezeichnet (Woche eingeklappt, Eintrag auf anderem Gerät geändert), wandert er nach oben
     if (pEdit && !$("pe-d")) { pEdit.ctx = "new"; top.append(planEditorEl()); }
-    ["pm-meta", "plan-export", "plan-del"].forEach(id => { $(id).hidden = !has; });
+    ["pm-meta", "pm-files", "plan-export", "plan-del"].forEach(id => { $(id).hidden = !has; });
     $("plan-del").textContent = pDelArm ? "Wirklich löschen?" : "Plan löschen";
-    fillPlanMeta(false);
+    fillPlanMeta(false); filesUi();
     let n = 0; panel.querySelectorAll(".mk").forEach(m => { if (!m.closest("[hidden]")) m.textContent = "ABCDEFGH"[n++] || ""; });
     if (keep) { const e = $(keep.id); if (e) { e.focus(); try { if (keep.a != null) e.setSelectionRange(keep.a, keep.b); } catch (x) {} } }
   }
@@ -2129,9 +2188,14 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   }
   function fillPlanMeta(force) {
     const set = (id, v) => { const e = $(id); if (force || document.activeElement !== e) e.value = v; };
-    set("plan-note-in", PLAN ? PLAN.note : ""); set("plan-base", PLAN ? PLAN.base : "");
+    set("plan-note-in", PLAN ? PLAN.note : ""); set("plan-base", PLAN ? PLAN.base : ""); set("plan-repo", PLAN ? PLAN.repo : "");
   }
-  function savePlanMeta() { if (PLAN) savePlan(PLAN.blocks, { note: strML($("plan-note-in").value, 600), base: str($("plan-base").value, 200) }); }
+  function savePlanMeta() {
+    if (!PLAN) return;
+    const raw = $("plan-repo").value.trim(), repo = repoOk(raw);
+    fNote = raw && !repo ? "Schreib das Repo als name/repo, zum Beispiel dein-name/unterlagen." : "";
+    savePlan(PLAN.blocks, { note: strML($("plan-note-in").value, 600), base: str($("plan-base").value, 200), repo: raw && !repo ? PLAN.repo : repo });
+  }
 
   // ---- CSV: eine Zeile pro Eintrag. Export und Import benutzen dieselben Spalten. ----
   const CSV_HEAD = ["id", "datum", "wochentag", "slot", "von", "bis", "fach", "art", "aufgabe", "quellen", "stunden", "optional", "erledigt"];
@@ -2233,6 +2297,311 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     setItem("lp", { del: true });
   }
 
+  // ================= Unterlagen aus einem privaten Repo =================
+  // Wer Skripte und alte Prüfungen in einem privaten GitHub-Repo hat, öffnet sie mit einem Tipp. Die Seite holt sie mit einem Token, der nur in diesem Browser liegt.
+  // In diesem öffentlichen Repo steht davon nichts. HTML aus dem privaten Repo läuft nur abgeschottet in einem Rahmen und kommt nicht an die Daten des Trackers.
+  const LS_FILES = "semester-tracker:files", LS_TREE = "semester-tracker:tree", FCACHE = "semester-tracker-files", FURL = "./unterlagen-cache/";
+  const SHEET_DIRS = ["tagesblaetter", "tagesblätter", "tagesblatter"];
+  const FKIND = { pdf: "pdf", html: "html", htm: "html", png: "img", jpg: "img", jpeg: "img", gif: "img", webp: "img", svg: "img", md: "text", txt: "text", tex: "text", csv: "text", json: "text", py: "text", m: "text" };
+  const FMIME = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml" };
+  let filesToken = ls.get(LS_FILES) || "", fNote = "";
+  const fTok = () => filesToken || token;
+  const fKey = (p) => String(p).normalize("NFC").toLowerCase().replace(/\\/g, "/").replace(/\/{2,}/g, "/").replace(/^(\.\/)+|^\/+|\/+$/g, "");
+  const fExt = (p) => { const m = /\.([A-Za-z0-9]{1,6})$/.exec(p); return m ? m[1].toLowerCase() : ""; };
+  const fName = (p) => p.split("/").pop();
+  const fKind = (en) => FKIND[fExt(en.path)] || "file";
+  const okFrag = (f) => (/^#[\w=&.,%-]{1,80}$/.test(f) ? f : "");
+  const httpErr = (r) => Object.assign(new Error("http"), { status: r.status });
+  const blankFx = (repo, tok) => ({ repo, tok, state: !repo ? "off" : !tok ? "need" : "load", err: "", at: 0, tried: 0, busy: false, n: 0, files: new Map(), dirs: new Map(), sheets: null, sheetsFor: null, stats: null, statsFor: null });
+  // Dateiliste des Repos. state: off (kein Repo), need (kein Token), load, ok, err
+  let fx = blankFx("", "");
+
+  function setListing(list, at) {
+    fx.files = new Map(); fx.dirs = new Map(); fx.sheetsFor = null; fx.statsFor = null; fx.n = 0; fx.at = at;
+    list.forEach(row => {
+      if (!Array.isArray(row) || typeof row[0] !== "string" || !/^[0-9a-f]{40,64}$/.test(row[1])) return;
+      const en = { path: row[0], sha: row[1], size: +row[2] || 0 }, k = fKey(en.path);
+      fx.files.set(k, en); fx.n++;
+      // jeder übergeordnete Ordner kennt seine Dateien
+      for (let i = k.lastIndexOf("/"); i > 0; i = k.lastIndexOf("/", i - 1)) { const d = k.slice(0, i); if (!fx.dirs.has(d)) fx.dirs.set(d, []); fx.dirs.get(d).push(en); }
+    });
+  }
+  function filesErr(st, listing) {
+    return st === 401 ? "Der Token ist ungültig oder abgelaufen. Erstell einen neuen und verbinde neu."
+      : st === 409 ? "Das Repo ist noch leer."
+      : (st === 404 || st === 403) && listing ? "Das Repo wurde nicht gefunden, oder der Token darf es nicht lesen. " + (filesToken ? "Prüf den Namen und ob der Token für dieses Repo gilt." : "Dafür brauchst du einen eigenen Token, siehe „So richtest du es ein“.")
+      : st === 404 || st === 403 ? "Die Datei liess sich nicht laden. Lad unter Plan verwalten die Dateiliste neu."
+      : st ? "GitHub antwortet gerade nicht (Fehler " + st + "). Versuch es später nochmal."
+      : "Keine Verbindung zu GitHub. Bist du online?";
+  }
+  // Gleicht Repo und Token mit dem Plan ab und lädt die Dateiliste, wenn sie fehlt oder älter als zehn Minuten ist.
+  function ensureFiles(force) {
+    const repo = PLAN ? PLAN.repo : "", tok = repo ? fTok() : "";
+    if (repo !== fx.repo || tok !== fx.tok) {
+      fx = blankFx(repo, tok); force = true;
+      if (repo && tok) { try { const c = JSON.parse(ls.get(LS_TREE) || "null"); if (c && c.repo === repo && Array.isArray(c.list)) { setListing(c.list, +c.at || 0); fx.state = "ok"; } } catch (e) {} }
+    }
+    if (fx.state === "off" || fx.state === "need" || fx.busy || (!force && Date.now() - fx.tried < 6e5)) return;
+    loadListing();
+  }
+  async function loadListing() {
+    const me = fx; me.busy = true; me.tried = Date.now();
+    try {
+      const r = await fetch(GH + "/repos/" + me.repo + "/git/trees/HEAD?recursive=1", { headers: { Authorization: "Bearer " + me.tok, Accept: "application/vnd.github+json" }, cache: "no-store" });
+      if (!r.ok) throw httpErr(r);
+      const j = await r.json(), list = (Array.isArray(j.tree) ? j.tree : []).filter(t => t && t.type === "blob").map(t => [t.path, t.sha, +t.size || 0]);
+      if (me !== fx) return;
+      setListing(list, Date.now()); me.state = "ok"; me.err = j.truncated ? "Das Repo hat zu viele Dateien, die Liste ist unvollständig." : "";
+      ls.set(LS_TREE, JSON.stringify({ repo: me.repo, at: me.at, list }));
+      const keep = new Set(list.map(x => x[1]));
+      try { caches.open(FCACHE).then(c => c.keys().then(ks => ks.forEach(k => { if (!keep.has(k.url.split("/").pop())) c.delete(k); }))).catch(() => {}); } catch (e) {}
+    } catch (e) {
+      if (me !== fx) return;
+      me.err = filesErr(e.status, true);
+      if ([401, 403, 404, 409].indexOf(e.status) >= 0 || me.state !== "ok") me.state = "err";   // ohne Netz oder bei einer Störung bleibt die gemerkte Liste benutzbar
+    }
+    me.busy = false;
+    if (tab === "plan") drawPlan(); else filesUi();
+  }
+
+  // Tagesblatt: eine Datei im Ordner „Tagesblaetter“, deren Name mit der id des Eintrags beginnt. Bei mehreren passenden ids gewinnt die längste.
+  function sheetsOf(b) {
+    if (fx.state !== "ok") return [];
+    if (fx.sheetsFor !== PLAN) {
+      fx.sheetsFor = PLAN; fx.sheets = new Map();
+      const ids = PLAN.blocks.map(x => [x.id.normalize("NFC").toLowerCase(), x.id]).sort((a, c) => c[0].length - a[0].length);
+      SHEET_DIRS.forEach(d => (fx.dirs.get(d) || []).forEach(en => {
+        const n = fKey(fName(en.path)), hit = ids.find(x => n.indexOf(x[0]) === 0 && !/[a-z0-9]/.test(n.charAt(x[0].length)));
+        if (hit) { if (!fx.sheets.has(hit[1])) fx.sheets.set(hit[1], []); fx.sheets.get(hit[1]).push(en); }
+      }));
+      fx.sheets.forEach(l => l.sort((a, c) => (fKind(a) === "html" ? 0 : 1) - (fKind(c) === "html" ? 0 : 1) || a.path.localeCompare(c.path)));
+    }
+    return fx.sheets.get(b.id) || [];
+  }
+  // Sucht eine Quelle aus dem Plan im Repo. Ergebnis: { file, frag }, { dir } oder null.
+  function findSrc(v) {
+    if (fx.state !== "ok") return null;
+    const base = PLAN.base ? fKey(PLAN.base) : "";
+    const look = (t) => { let k = fKey(t); if (base && k.indexOf(base + "/") === 0) k = k.slice(base.length + 1); const f = fx.files.get(k); return f ? { file: f, frag: "" } : fx.dirs.has(k) ? { dir: k } : null; };
+    const p = v.trim(); let hit = look(p);
+    if (!hit) { const i = p.lastIndexOf("#"); if (i > 0) { hit = look(p.slice(0, i)); if (hit && hit.file) hit.frag = okFrag(p.slice(i)); } }
+    // „Serie_5.pdf (mit Lösung)“: der Teil bis zur Dateiendung zählt
+    if (!hit) { const re = /\.[A-Za-z0-9]{2,5}(?=\s)/g; let m; while (!hit && (m = re.exec(p))) { hit = look(p.slice(0, m.index + m[0].length)); if (hit && !hit.file) hit = null; } }
+    return hit;
+  }
+  // Löst einen Verweis aus einem Blatt auf, vom Ordner des Blatts aus gesehen.
+  function findRel(from, href) {
+    let frag = ""; const i = href.indexOf("#"); if (i >= 0) { frag = okFrag(href.slice(i)); href = href.slice(0, i); }
+    href = href.split("?")[0]; try { href = decodeURIComponent(href); } catch (e) {}
+    const parts = href.charAt(0) === "/" ? [] : from.split("/").slice(0, -1);
+    href.split("/").forEach(s => { if (s === "..") parts.pop(); else if (s && s !== ".") parts.push(s); });
+    const k = fKey(parts.join("/")), f = fx.files.get(k);
+    return f ? { file: f, frag } : fx.dirs.has(k) ? { dir: k } : null;
+  }
+  function srcStats() {
+    if (fx.statsFor !== PLAN) {
+      const all = new Set(), miss = [];
+      PLAN.blocks.forEach(b => b.q.forEach(v => { if (srcParts(v).url || all.has(v)) return; all.add(v); if (!findSrc(v)) miss.push(v); }));
+      fx.statsFor = PLAN; fx.stats = { all: all.size, miss, sheets: PLAN.blocks.filter(b => sheetsOf(b).length).length };
+    }
+    return fx.stats;
+  }
+
+  // ---- Laden: zuerst aus dem Speicher dieses Geräts, sonst von GitHub. Schlüssel ist die Prüfsumme, eine geänderte Datei wird also neu geholt. ----
+  const fMem = new Map(), fView = new Map(), fWait = new Map();
+  function fetchBlob(en, onProg) {
+    if (fMem.has(en.sha)) return Promise.resolve(fMem.get(en.sha));
+    if (fWait.has(en.sha)) return fWait.get(en.sha);
+    const job = (async () => {
+      const ext = fExt(en.path), kind = FKIND[ext];
+      let blob = null, cache = null;
+      try { cache = await caches.open(FCACHE); const hit = await cache.match(FURL + en.sha); if (hit) blob = await hit.blob(); } catch (e) {}
+      if (!blob) {
+        const r = await fetch(GH + "/repos/" + fx.repo + "/git/blobs/" + en.sha, { headers: { Authorization: "Bearer " + fx.tok, Accept: "application/vnd.github.raw+json" } });
+        if (!r.ok) throw httpErr(r);
+        if (onProg && en.size > 4e5 && r.body && r.body.getReader) {
+          const rd = r.body.getReader(), parts = []; let got = 0;
+          for (;;) { const x = await rd.read(); if (x.done) break; parts.push(x.value); got += x.value.length; onProg(Math.min(99, Math.round(got / en.size * 100))); }
+          blob = new Blob(parts);
+        } else blob = await r.blob();
+        if (cache) { try { cache.put(FURL + en.sha, new Response(blob)).catch(() => {}); } catch (e) {} }
+      }
+      // HTML aus dem Repo bekommt nie den Typ text/html, damit es nirgends als Seite dieser Adresse laufen kann
+      blob = blob.slice(0, blob.size, FMIME[ext] || (kind === "html" || kind === "text" ? "text/plain;charset=utf-8" : "application/octet-stream"));
+      fMem.set(en.sha, blob); return blob;
+    })();
+    fWait.set(en.sha, job); const end = () => fWait.delete(en.sha); job.then(end, end);
+    return job;
+  }
+  // Zeigt den Fortschritt auf dem angetippten Knopf, im Leser in dessen Meldezeile.
+  async function loadEntry(en, node) {
+    if (fMem.has(en.sha)) return fMem.get(en.sha);
+    const name = fName(en.path), label = node ? node.textContent : "";
+    const say = (t) => { if (node) node.textContent = label + " · " + t; else if (rdr) readerMsg(name + " · " + t); };
+    if (node) { node.classList.add("busy"); node.classList.remove("bad"); }
+    say("lädt");
+    try { const blob = await fetchBlob(en, pct => say(pct + " %")); if (!node && rdr) readerMsg(""); return blob; }
+    finally { if (node) { node.classList.remove("busy"); node.textContent = label; } }
+  }
+  function fileNote(node, text, bad) {
+    if (rdr) { readerMsg(text, bad); return; }
+    const host = node && node.isConnected ? node.closest(".srcs, .row") : null;
+    if (!host) { pMsg = { bad, text }; drawPlan(); return; }
+    if (host.nextElementSibling && host.nextElementSibling.classList.contains("fnote")) host.nextElementSibling.remove();
+    host.after(el("div", (bad ? "err" : "note") + " fnote", text));
+    if (bad) node.classList.add("bad");
+  }
+  const touchy = () => { try { return matchMedia("(pointer: coarse)").matches; } catch (e) { return false; } };
+  const escH = (t) => t.replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+  const rawUrl = (en) => { const k = en.sha + "!"; if (!fView.has(k)) fView.set(k, URL.createObjectURL(fMem.get(en.sha))); return fView.get(k); };
+  // Adresse, unter der ein geladenes PDF aufgeht. Am Rechner steckt es in einer kleinen Hülle, damit der Tab den Dateinamen trägt.
+  // Auf Touch-Geräten geht es direkt auf, weil PDFs dort in einem Rahmen nicht blättern.
+  function viewUrl(en, frag) {
+    const key = en.sha + frag; if (fView.has(key)) return fView.get(key);
+    const raw = rawUrl(en) + frag, name = escH(fName(en.path));
+    const u = touchy() ? raw : URL.createObjectURL(new Blob(['<!doctype html><html lang="de"><head><meta charset="utf-8"><title>' + name + '</title>'
+      + '<style>html,body{height:100%;margin:0;background:#525659}iframe{display:block;width:100%;height:100%;border:0}</style></head><body><iframe src="' + escH(raw) + '" title="' + name + '"></iframe></body></html>'], { type: "text/html" }));
+    fView.set(key, u); return u;
+  }
+  // Öffnet eine Datei aus dem Repo: PDFs in einem neuen Tab, Blätter, Texte und Bilder im Leser, alles andere als Download.
+  async function openEntry(en, frag, node, blockId) {
+    const kind = fKind(en), name = fName(en.path), tabbed = kind === "pdf" && navigator.pdfViewerEnabled !== false;
+    if (kind === "html" || kind === "text" || kind === "img") { openReader({ en, block: blockId || "" }); return; }
+    if (node && node.classList.contains("busy")) return;
+    let win = null;
+    if (tabbed) {
+      if (fMem.has(en.sha)) { const w = window.open(viewUrl(en, frag), "_blank"); if (w) { try { w.opener = null; } catch (e) {} } else download(name, fMem.get(en.sha), "application/pdf"); return; }
+      // Der Tab muss sofort beim Tippen aufgehen, sonst hält ihn der Browser für ein Pop-up. Die Datei kommt nach dem Laden hinein.
+      win = window.open("", "_blank");
+      if (win) { try { win.opener = null; win.document.title = name; win.document.body.textContent = "Lädt " + name + " …"; } catch (e) {} }
+    }
+    try {
+      const blob = await loadEntry(en, node);
+      if (!tabbed) download(name, blob, blob.type);
+      else if (win) { if (!win.closed) win.location.replace(viewUrl(en, frag)); }
+      else if (rdr) readerMsg(name + " ist geladen.", false, ["Öffnen ↗", () => { readerMsg(""); openEntry(en, frag, null, ""); }]);
+      else fileNote(node, name + " ist geladen. Tipp nochmal, dann geht die Datei auf.", false);
+    } catch (e) {
+      if (win) { try { win.close(); } catch (x) {} }
+      fileNote(node, filesErr(e.status, false), true);
+    }
+  }
+  function fileChip(en, label, frag, cls) {
+    const c = button("src file" + (cls || ""), label, () => openEntry(en, frag, c, ""));
+    c.title = en.path + " · öffnet die Datei aus deinem Repo"; return c;
+  }
+  function dirChip(dir, label) {
+    const c = button("src file", label, () => openReader({ dir, label }));
+    c.title = "Zeigt die Dateien dieses Ordners aus deinem Repo"; return c;
+  }
+
+  // ---- Leser: zeigt Tagesblätter, Texte, Bilder und Ordner über der Seite. Ein Blatt läuft in einem abgeschotteten Rahmen. ----
+  let rdr = null;   // { stack: [{ en, block } | { dir, label } | { text, label }], focus, seq, frame }
+  // Dieses kleine Skript kommt in jedes Blatt: Es meldet angetippte Verweise an die Seite, weil der Rahmen selbst nirgends hin darf.
+  const BRIDGE = '<meta name="referrer" content="no-referrer"><scr' + 'ipt>(function(){document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;'
+    + 'var h=a.getAttribute("href")||"";e.preventDefault();if(h.charAt(0)==="#"){var id=h.slice(1);try{id=decodeURIComponent(id)}catch(x){}var t=id?document.getElementById(id)||document.getElementsByName(id)[0]:document.documentElement;'
+    + 'if(t)t.scrollIntoView();return}parent.postMessage({stOpen:h},"*")},true);document.addEventListener("keydown",function(e){if(e.key==="Escape")parent.postMessage({stClose:1},"*")})})();</scr' + 'ipt>';
+  function withBridge(html) {
+    const m = /<head(\s[^>]*)?>/i.exec(html) || /<html(\s[^>]*)?>/i.exec(html) || /^\s*<!doctype[^>]*>/i.exec(html), at = m ? m.index + m[0].length : 0;
+    return html.slice(0, at) + BRIDGE + html.slice(at);
+  }
+  function readerMsg(text, bad, act) {
+    const m = $("reader-msg"); m.hidden = !text; m.className = "reader-msg" + (bad ? " bad" : ""); m.replaceChildren();
+    if (text) m.append(el("span", null, text)); if (text && act) m.append(button("btn primary", act[0], act[1]));
+  }
+  const readerTop = () => rdr.stack[rdr.stack.length - 1];
+  const readerBlock = () => { const it = readerTop(); return it.block && PLAN ? PLAN.blocks.find(x => x.id === it.block) || null : null; };
+  function readerDone() {
+    const b = readerBlock(), btn = $("reader-done"); btn.hidden = !(b && isStudy(b)); if (btn.hidden) return;
+    const done = pState(b) === "done"; btn.textContent = done ? "Doch nicht erledigt" : "Erledigt ✓"; btn.className = "btn" + (done ? "" : " ok");
+  }
+  function openReader(item) {
+    const dlg = $("reader");
+    if (!rdr) {
+      rdr = { stack: [], focus: document.activeElement, seq: 0, frame: null };
+      try { history.pushState({ stReader: 1 }, ""); } catch (e) {}
+      document.documentElement.style.overflow = "hidden";
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    }
+    rdr.stack.push(item); drawReader();
+  }
+  async function drawReader() {
+    const it = readerTop(), seq = ++rdr.seq, body = $("reader-body"), b = readerBlock();
+    $("reader-ttl").textContent = b ? ["Tagesblatt", b.f || b.k, dayLabel(b.d)].filter(Boolean).join(" · ") : it.en ? fName(it.en.path) : it.label;
+    $("reader-back").hidden = rdr.stack.length < 2; rdr.frame = null; readerMsg(""); readerDone();
+    if (it.text != null) { body.replaceChildren(el("pre", null, it.text)); return; }
+    if (it.dir != null) {
+      const list = (fx.dirs.get(it.dir) || []).slice().sort((a, c) => a.path.localeCompare(c.path, "de", { numeric: true })), box = el("div", "flist");
+      list.slice(0, 400).forEach(en => { const c = button("src file", en.path.normalize("NFC").slice(it.dir.length + 1), () => openEntry(en, "", c, "")); box.append(c); });
+      if (!list.length) box.append(el("div", "empty", "Dieser Ordner ist leer."));
+      body.replaceChildren(box); return;
+    }
+    body.replaceChildren(el("div", "empty", "Lädt …"));
+    try {
+      const kind = fKind(it.en), blob = await fetchBlob(it.en), text = kind === "img" ? "" : await blob.text();
+      if (!rdr || rdr.seq !== seq) return;
+      if (kind === "html") {
+        // sandbox ohne allow-same-origin: Das Blatt darf rechnen und aufklappen, sieht aber weder den Speicher noch die Token dieser Seite
+        const f = el("iframe"); f.setAttribute("sandbox", "allow-scripts"); f.title = fName(it.en.path); f.srcdoc = withBridge(text);
+        body.replaceChildren(f); rdr.frame = f;
+      } else if (kind === "text") body.replaceChildren(el("pre", null, text));
+      else { const img = el("img"); img.alt = fName(it.en.path); img.src = rawUrl(it.en); body.replaceChildren(img); }
+    } catch (e) { if (rdr && rdr.seq === seq) body.replaceChildren(el("div", "err", filesErr(e.status, false))); }
+  }
+  function closeReader() { const dlg = $("reader"); if (dlg.close && dlg.open) dlg.close(); else { dlg.removeAttribute("open"); readerClosed(); } }
+  function readerClosed() {
+    if (!rdr) return;
+    const f = rdr.focus; rdr = null; $("reader-body").replaceChildren(); document.documentElement.style.overflow = "";
+    try { if (history.state && history.state.stReader) history.back(); } catch (e) {}
+    if (f && f.isConnected && f.focus) f.focus();
+  }
+  // Ein Verweis aus dem Blatt: Adressen im Netz gehen in einem neuen Tab auf, alles andere wird im Repo gesucht.
+  function readerLink(e) {
+    if (!rdr || !rdr.frame || e.source !== rdr.frame.contentWindow || !e.data || typeof e.data !== "object") return;
+    if (e.data.stClose) { closeReader(); return; }
+    const h = typeof e.data.stOpen === "string" ? e.data.stOpen.trim().slice(0, 2000) : ""; if (!h) return;
+    if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(h)) { const u = safeUrl(h.indexOf("//") === 0 ? "https:" + h : h); if (u) window.open(u, "_blank", "noopener"); return; }
+    const hit = findRel(readerTop().en.path, h);
+    if (hit && hit.file) openEntry(hit.file, hit.frag, null, "");
+    else if (hit) openReader({ dir: hit.dir, label: h.replace(/\/+$/, "").split("/").pop() });
+    else { let n = h.split(/[?#]/)[0].split("/").pop(); try { n = decodeURIComponent(n); } catch (x) {} readerMsg("„" + str(n, 120) + "“ liegt nicht in deinem Repo.", true); }
+  }
+
+  // ---- Einstellungen unter Plan verwalten und der Hinweis bei Heute ----
+  function gotoFiles() {
+    fold.pm = false; ls.set(LS_FOLD, JSON.stringify(fold)); applyFold();
+    $("pm-files").scrollIntoView({ block: "center" }); const t = $(PLAN && PLAN.repo ? "files-token" : "plan-repo"); if (t && !t.closest("[hidden]")) t.focus();
+  }
+  function filesUi() {
+    const repo = PLAN ? PLAN.repo : "", live = fx.state === "load" || fx.state === "ok" || fx.state === "err";
+    $("files-off").hidden = !!filesToken && fx.state !== "err"; $("files-on").hidden = !(filesToken || live);   // bei einem Fehler lässt sich direkt ein neuer Token einfügen
+    $("files-logout").hidden = !filesToken; $("files-reload").hidden = !live;
+    const st = $("files-state"); st.replaceChildren();
+    if (fx.state === "ok") {
+      const s = srcStats();
+      st.append("Verbunden: " + fx.n + (fx.n === 1 ? " Datei" : " Dateien") + " im Repo" + (s.sheets ? ", " + s.sheets + (s.sheets === 1 ? " Tagesblatt" : " Tagesblätter") : "") + "."
+        + (s.all ? " Aus dem Plan gefunden: " + (s.all - s.miss.length) + " von " + s.all + ". " : " "));
+      if (s.miss.length) st.append(button("linkbtn", "Fehlende anzeigen", () => openReader({ label: "Nicht im Repo gefunden", text: s.miss.join("\n") })));
+      if (fx.busy) st.append(" Lade neu …");
+    } else if (live) st.append(fx.busy ? "Lade die Dateiliste …" : "Nicht verbunden.");
+    else if (filesToken) st.append(repo ? "" : "Token gespeichert. Trag oben noch das Repo ein.");
+    const msg = fNote || (live && !fx.busy ? fx.err : ""), er = $("files-err"); er.hidden = !msg; er.textContent = msg;
+    const hint = $("files-hint"), show = !!repo && (fx.state === "need" || (fx.state === "err" && !fx.busy)); hint.hidden = !show; hint.replaceChildren();
+    if (show) hint.append(fx.state === "need" ? "Auf diesem Gerät fehlt noch der Token für deine Unterlagen. " : "Deine Unterlagen sind gerade nicht erreichbar. ", button("linkbtn", "Einrichten", gotoFiles));
+  }
+  function filesConnect() {
+    const v = $("files-token").value.trim(); if (!v) { $("files-token").focus(); return; }
+    filesToken = v; ls.set(LS_FILES, v); $("files-token").value = "";
+    savePlanMeta();
+    if (PLAN && !PLAN.repo && !fNote) { fNote = "Trag oben noch das Repo ein, zum Beispiel dein-name/unterlagen."; filesUi(); }
+  }
+  function filesLogout() {
+    filesToken = ""; fNote = ""; ls.del(LS_FILES); ls.del(LS_TREE);
+    fView.forEach(u => URL.revokeObjectURL(u)); fView.clear(); fMem.clear();
+    try { caches.delete(FCACHE).catch(() => {}); } catch (e) {}
+    drawPlan();
+  }
+
   // ================= Sync über GitHub Gist =================
   const GH = "https://api.github.com", FILE = "semester-tracker.json";
   let token = ls.get(LS_TOKEN) || "";
@@ -2316,7 +2685,8 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
     // Blieb die Seite über Mitternacht offen, stimmt "heute" nicht mehr: neu laden, ausser es wird gerade etwas bearbeitet
-    if (ymd(new Date()) !== TODAY && !draft && !pEdit && !pImp && !editing) { location.reload(); return; }
+    if (ymd(new Date()) !== TODAY && !draft && !pEdit && !pImp && !editing && !rdr) { location.reload(); return; }
+    if (tab === "plan" && PLAN) ensureFiles();
     sync();
   });
   setInterval(() => { if (document.visibilityState === "visible") sync(); }, 120000);
@@ -2353,7 +2723,17 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   $("plan-export").onclick = () => { if (PLAN) download("lernplan-" + TODAY + ".csv", planCsv(), "text/csv;charset=utf-8"); };
   $("plan-template").onclick = () => download("lernplan-vorlage.csv", templateCsv(), "text/csv;charset=utf-8");
   $("plan-del").onclick = deletePlan;
-  ["plan-note-in", "plan-base"].forEach(id => { $(id).onchange = savePlanMeta; });
+  ["plan-note-in", "plan-base", "plan-repo"].forEach(id => { $(id).onchange = savePlanMeta; });
+  $("files-connect").onclick = filesConnect;
+  $("files-token").addEventListener("keydown", (e) => { if (e.key === "Enter") filesConnect(); });
+  $("files-reload").onclick = () => { fNote = ""; ensureFiles(true); filesUi(); };
+  $("files-logout").onclick = filesLogout;
+  $("reader-close").onclick = closeReader;
+  $("reader-back").onclick = () => { if (rdr && rdr.stack.length > 1) { rdr.stack.pop(); drawReader(); } };
+  $("reader-done").onclick = () => { const b = rdr && readerBlock(); if (b) { setState(b, pState(b) === "done" ? null : "done"); readerDone(); } };
+  $("reader").addEventListener("close", readerClosed);
+  window.addEventListener("message", readerLink);
+  window.addEventListener("popstate", () => { if (rdr) closeReader(); });
   FOLDS.forEach(k => { $("fold-" + k).onclick = () => { fold[k] = !isFolded(k); ls.set(LS_FOLD, JSON.stringify(fold)); applyFold(); }; });
   ["sem-name", "sem-prog", "sem-start", "sem-weeks"].forEach(id => { $(id).onchange = saveSem; });
   $("add-course").onclick = () => openEditor(null);
