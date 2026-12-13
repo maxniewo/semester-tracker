@@ -61,17 +61,19 @@ Exportieren schreibt dasselbe Format. So lässt sich ein Plan in einer Tabelle �
 Skripte, Serien und alte Prüfungen gehören nicht in ein öffentliches Repo. Wer sie trotzdem auf jedem Gerät mit einem Tipp öffnen will, legt sie in ein eigenes **privates** GitHub-Repo und verbindet es im Reiter Lernphase unter Plan verwalten.
 
 1. Ein privates Repo anlegen.
-2. Einen Token erstellen, der nur für dieses eine Repo gilt (fine-grained, „Only select repositories“, Recht „Contents“). Zum Hochladen über die Seite braucht er „Read and write“, nur zum Öffnen reicht „Read-only“. Der Link dazu steht auf der Seite.
-3. Repo und Token unter Plan verwalten eintragen. Der Name des Repos wird mit dem Plan synchronisiert, der Token bleibt im Browser des jeweiligen Geräts.
-4. Am Rechner „Unterlagen hochladen“ wählen und den Ordner angeben, auf den sich die Pfade in der Spalte `quellen` beziehen. Die Seite lädt nur hoch, was der Plan nennt, dazu den Ordner `Tagesblaetter` und die Dateien, auf die ein Blatt verweist oder die in `Tagesblaetter/_dateien.txt` stehen. Was schon unverändert im Repo liegt, wird übersprungen. Versteckte Dateien bleiben draussen. Man kann die Dateien auch selbst ins Repo legen, solange die Pfade stimmen.
+2. Zugang geben. Am einfachsten über den Sync: Hat dein Sync-Token (classic) zusätzlich das Recht `repo`, braucht es nichts weiter, die Seite nutzt ihn auf jedem verbundenen Gerät. Das Recht ergänzt man auf GitHub unter Settings → Developer settings → Tokens (classic) beim bestehenden Token mit „Update token“. „Regenerate token“ würde den alten Token ungültig machen, dann müsste der neue überall unter Sync & Daten eingetragen werden. Wer den Sync-Token nicht erweitern will, erstellt stattdessen einen eigenen Token nur für dieses Repo (fine-grained, „Only select repositories“, Recht „Contents“: „Read and write“ zum Hochladen über die Seite, sonst „Read-only“) und trägt ihn unter „Eigenen Token verwenden“ ein. Der Link dazu steht auf der Seite.
+3. Das Repo unter Plan verwalten eintragen. Der Name wird mit den Einträgen synchronisiert, ein eigener Token bleibt im Browser des jeweiligen Geräts.
+4. Die Dateien ins Repo bringen. Am Rechner „Unterlagen hochladen“ wählen und den Ordner angeben, auf den sich die Pfade in der Spalte `quellen` beziehen. Die Seite lädt nur hoch, was der Plan nennt, dazu den Ordner `Tagesblaetter` und die Dateien, auf die ein Blatt verweist oder die in `Tagesblaetter/_dateien.txt` stehen. Was schon unverändert im Repo liegt, wird übersprungen. Versteckte Dateien bleiben draussen. Man kann die Dateien auch selbst ins Repo legen oder mit einem eigenen Skript abgleichen, solange die Pfade stimmen.
 
-Danach öffnen sich PDFs aus dem Plan in einem neuen Tab, auch mit Seitenangabe wie `Skript.pdf#page=12`. Texte, Bilder und Ordner zeigt die Seite selbst an. Einmal geöffnete Dateien merkt sich der Browser, „Token entfernen“ löscht sie wieder.
+Klappt der Zugang nicht, sagt die Seite, woran es liegt: ein abgelehnter Token, ein fehlendes Recht `repo` beim Sync-Token oder ein falscher Name. Lehnt GitHub einen eingefügten Token ab und der Sync-Token funktioniert, nimmt die Seite von selbst den Sync-Token.
+
+Danach öffnen sich PDFs aus dem Plan in einem neuen Tab, auch mit Seitenangabe wie `Skript.pdf#page=12`. Texte, Bilder und Ordner zeigt die Seite selbst an. Einmal geöffnete Dateien merkt sich der Browser, „Eigenen Token entfernen“ löscht sie wieder.
 
 **Plan aus dem Repo:** Liegt im Hauptordner des Repos eine `Lernplan.csv`, lädt die Seite den Plan von dort, auf jedem Gerät und ohne Import. Eine neue Version der Datei ersetzt die Einträge von selbst, Haken bleiben bei gleicher `id`. Der Name des Repos wird mit den Einträgen synchronisiert (`ur`), er gilt also auch auf Geräten, die noch keinen Plan haben.
 
 **Tagesblätter:** Liegt im Repo ein Ordner `Tagesblaetter` und beginnt ein Dateiname darin mit der `id` eines Eintrags (zum Beispiel `2027-01-12-VM_Analysis.html`), bekommt der Eintrag den Knopf „Tagesblatt“. HTML-Blätter laufen in einem abgeschotteten Rahmen (`sandbox`), sie kommen also weder an deine Einträge noch an deine Token. Verweise im Blatt auf andere Dateien im Repo (`../Analysis 3/Serien/Serie_5.pdf`) funktionieren.
 
-Ohne Repo und Token ändert sich nichts, und in diesem öffentlichen Repo liegt keine dieser Dateien.
+Ohne Repo ändert sich nichts, und in diesem öffentlichen Repo liegt keine dieser Dateien.
 
 ## Daten und Privatsphäre
 
@@ -79,7 +81,7 @@ Ohne Repo und Token ändert sich nichts, und in diesem öffentlichen Repo liegt 
 - Optional kannst du sie über einen GitHub-Token mit dem Recht `gist` in einem privaten Gist auf deinem eigenen Konto speichern. So bleiben mehrere Geräte synchron.
 - Geteilte Presets enthalten nur Semesterdaten und Kurse, keine Einträge und keinen Lernplan.
 - Der Lernplan gehört zu deinen Einträgen. Er wird nur über deinen eigenen Sync oder als Datei weitergegeben, die du selbst exportierst.
-- Unterlagen aus einem privaten Repo holt dein Browser direkt bei GitHub. Der Token dafür liegt nur im Browser, er steht weder im Sync noch im Backup.
+- Unterlagen aus einem privaten Repo holt dein Browser direkt bei GitHub, mit deinem Sync-Token oder einem eigenen Token. Beide liegen nur im Browser, sie stehen weder im Sync noch im Backup.
 
 ## Selbst hosten
 
