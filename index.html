@@ -678,6 +678,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
             <p><b>1. Repo anlegen.</b> <a href="https://github.com/new?name=unterlagen&amp;visibility=private" target="_blank" rel="noopener">Leg auf GitHub ein Repo an</a> und achte darauf, dass <b>Private</b> gewählt ist.</p>
             <p><b>2. Token erstellen.</b> <a href="https://github.com/settings/personal-access-tokens/new?name=Semester-Tracker+Unterlagen&amp;description=Unterlagen+f%C3%BCr+den+Semester-Tracker&amp;expires_in=180&amp;contents=write" target="_blank" rel="noopener">Öffne diese GitHub-Seite</a>. Wähl bei „Repository access“ den Punkt „Only select repositories“ und dort dein Repo. Das Recht „Contents“ steht schon auf „Read and write“, damit du hochladen kannst. Dann ganz unten „Generate token“. Der Token gilt nur für dieses eine Repo.</p>
             <p><b>3. Verbinden.</b> Trag oben das Repo ein, füg den Token ein und tipp auf Verbinden. Auf jedem weiteren Gerät brauchst du nur noch den Token.</p>
+            <p><b>Ohne zweiten Token:</b> Hast du Sync eingerichtet, versucht die Seite zuerst deinen Sync-Token. Gibst du ihm auf GitHub unter <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">deinen Tokens</a> zusätzlich das Recht „repo“, reicht das Repo oben, und es geht auf allen Geräten mit Sync. Dieser Token darf dann aber alle deine Repos lesen und ändern, ein eigener Token nur das eine.</p>
             <p><b>4. Hochladen.</b> Tipp am Rechner auf „Unterlagen hochladen“ und wähl den Ordner, auf den sich die Pfade im Plan beziehen. Steht im Plan „Analysis 3/Serien/Serie_5.pdf“, wählst du den Ordner, in dem „Analysis 3“ liegt. Die Seite lädt nur hoch, was der Plan nennt, und beim nächsten Mal nur, was neu ist oder sich geändert hat. Du kannst die Dateien auch selbst ins Repo legen, zum Beispiel mit Git, solange die Pfade stimmen.</p>
             <p><b>Tagesblätter:</b> Liegt im Repo ein Ordner „Tagesblaetter“ und beginnt ein Dateiname darin mit der id eines Eintrags, bekommt der Eintrag den Knopf „Tagesblatt“. Blätter als HTML öffnen sich hier in der Seite, abgeschottet von deinen Daten. Verweise im Blatt auf andere Dateien im Repo funktionieren.</p>
             <p>Geöffnete Dateien merkt sich der Browser, damit sie beim nächsten Mal sofort da sind. „Token entfernen“ löscht sie wieder von diesem Gerät.</p>
@@ -2336,7 +2337,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   function filesErr(st, listing) {
     return st === 401 ? "Der Token ist ungültig oder abgelaufen. Erstell einen neuen und verbinde neu."
       : st === 409 ? "Das Repo ist noch leer. Lad unten deine Unterlagen hoch."
-      : (st === 404 || st === 403) && listing ? "Das Repo wurde nicht gefunden, oder der Token darf es nicht lesen. " + (filesToken ? "Prüf den Namen und ob der Token für dieses Repo gilt." : "Dafür brauchst du einen eigenen Token, siehe „So richtest du es ein“.")
+      : (st === 404 || st === 403) && listing ? "Das Repo wurde nicht gefunden, oder der Token darf es nicht lesen. " + (filesToken ? "Prüf den Namen und ob der Token für dieses Repo gilt." : "Versucht wurde dein Sync-Token. Gib ihm auf GitHub zusätzlich das Recht „repo“ oder trag hier einen eigenen Token für das Repo ein.")
       : st === 404 || st === 403 ? "Die Datei liess sich nicht laden. Lad unter Plan verwalten die Dateiliste neu."
       : st ? "GitHub antwortet gerade nicht (Fehler " + st + "). Versuch es später nochmal."
       : "Keine Verbindung zu GitHub. Bist du online?";
@@ -2710,12 +2711,13 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   }
   function filesUi() {
     const repo = PLAN ? PLAN.repo : "", live = fx.state === "load" || fx.state === "ok" || fx.state === "err";
-    $("files-off").hidden = !!filesToken && fx.state !== "err"; $("files-on").hidden = !(filesToken || live);   // bei einem Fehler lässt sich direkt ein neuer Token einfügen
+    // Das Token-Feld verschwindet, sobald ein Token da ist oder der Sync-Token reicht. Bei einem Fehler lässt sich direkt ein neuer einfügen.
+    $("files-off").hidden = (!!filesToken || fx.state === "ok" || fx.state === "load") && fx.state !== "err"; $("files-on").hidden = !(filesToken || live);
     $("files-logout").hidden = !filesToken; $("files-reload").hidden = !live;
     const st = $("files-state"); st.replaceChildren();
     if (fx.state === "ok") {
       const s = srcStats();
-      st.append("Verbunden: " + fx.n + (fx.n === 1 ? " Datei" : " Dateien") + " im Repo" + (s.sheets ? ", " + s.sheets + (s.sheets === 1 ? " Tagesblatt" : " Tagesblätter") : "") + "."
+      st.append("Verbunden" + (filesToken ? "" : " über deinen Sync-Token") + ": " + fx.n + (fx.n === 1 ? " Datei" : " Dateien") + " im Repo" + (s.sheets ? ", " + s.sheets + (s.sheets === 1 ? " Tagesblatt" : " Tagesblätter") : "") + "."
         + (s.all ? " Aus dem Plan gefunden: " + (s.all - s.miss.length) + " von " + s.all + ". " : " "));
       if (s.miss.length) st.append(button("linkbtn", "Fehlende anzeigen", () => openReader({ label: "Nicht im Repo gefunden", text: s.miss.join("\n") })));
       if (fx.busy) st.append(" Lade neu …");
