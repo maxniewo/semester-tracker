@@ -580,7 +580,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     <div class="welcome" id="empty-plan" hidden>
       <h2>Lernphase planen</h2>
       <p>Hier steht dein Plan für die Prüfungsphase: was heute dran ist, wie viele Tage bis zu jeder Prüfung bleiben und wie weit du pro Fach bist. Erledigte Blöcke hakst du ab.</p>
-      <p>Trag deine Prüfungen und Lernblöcke hier ein oder importier einen fertigen Plan als CSV-Datei, zum Beispiel aus Excel oder Numbers. Wie die Datei aussehen muss, steht unten unter Plan verwalten. Der Plan liegt wie deine anderen Einträge nur in deinem Browser und, wenn du Sync eingerichtet hast, in deinem privaten Gist.</p>
+      <p>Trag deine Prüfungen und Lernblöcke hier ein oder importier einen fertigen Plan als CSV-Datei, zum Beispiel aus Excel oder Numbers. Liegt dein Plan als Lernplan.csv in einem privaten GitHub-Repo, trag unten unter Plan verwalten nur das Repo ein, dann kommt er von dort. Wie die Datei aussehen muss, steht ebenfalls unter Plan verwalten. Der Plan liegt wie deine anderen Einträge nur in deinem Browser und, wenn du Sync eingerichtet hast, in deinem privaten Gist.</p>
       <div class="row">
         <button class="btn primary" id="plan-first-exam" type="button">Prüfung eintragen</button>
         <button class="btn" id="plan-first-block" type="button">Lernblock eintragen</button>
@@ -655,34 +655,35 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
         <div class="stack" id="pm-meta">
           <label class="fld"><span>Merkzettel (steht oben bei Heute)</span><textarea class="inp" id="plan-note-in" maxlength="600" rows="3" placeholder="z. B. Erst selbst rechnen, dann die Lösung ansehen."></textarea></label>
           <label class="fld"><span>Ordner deiner Unterlagen (optional)</span><input class="inp" id="plan-base" type="text" maxlength="200" autocomplete="off" spellcheck="false" placeholder="z. B. ~/Uni/"></label>
-          <p class="hint">Eine Webseite darf keine Dateien auf deinem Gerät öffnen. Ein Tipp auf eine Datei im Plan kopiert deshalb ihren Pfad, und der Ordner von hier wird vorne angehängt. Auf dem Mac fügst du den Pfad im Finder mit ⌘⇧G ein. Links im Plan öffnen sich direkt.</p>
+          <p class="hint">Gilt nur für Dateien, die nicht in deinem Repo liegen (siehe unten): Eine Webseite darf keine Dateien auf deinem Gerät öffnen, ein Tipp kopiert dann den Pfad, mit diesem Ordner vorne dran. Auf dem Mac fügst du ihn im Finder mit ⌘⇧G ein. Links im Plan öffnen sich direkt.</p>
         </div>
         <div class="stack" id="pm-files">
-          <div class="sub-h"><span>Unterlagen direkt öffnen (optional)</span></div>
-          <p class="hint">Liegen deine Unterlagen in einem privaten GitHub-Repo, öffnet ein Tipp auf eine Datei im Plan sie direkt, auf jedem Gerät. Die Seite holt sie mit einem Token, der nur für dieses Repo gilt und nur in diesem Browser liegt. Der Name des Repos wandert mit deinem Plan über den Sync mit.</p>
+          <div class="sub-h"><span>Unterlagen und Plan aus deinem Repo (optional)</span></div>
+          <p class="hint">Liegen deine Unterlagen in einem privaten GitHub-Repo, öffnet ein Tipp auf eine Datei im Plan sie direkt, Tagesblätter erscheinen bei ihrem Eintrag, und eine Lernplan.csv im Repo wird zu deinem Plan. Zugang bekommt die Seite über deinen Sync-Token, wenn er das Recht „repo“ hat. Den Namen des Repos trägst du nur einmal ein, über den Sync gilt er auf allen Geräten.</p>
           <label class="fld"><span>Privates Repo</span><input class="inp" id="plan-repo" type="text" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="dein-name/unterlagen"></label>
           <div class="row" id="files-off">
-            <input class="inp" id="files-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub-Token für die Unterlagen">
+            <input class="inp" id="files-token" type="password" autocomplete="off" spellcheck="false" placeholder="Token für das Repo (ghp_… oder github_pat_…)" aria-label="GitHub-Token für das Repo">
             <button class="btn primary" id="files-connect" type="button">Verbinden</button>
           </div>
           <div class="row" id="files-on" hidden>
             <span class="hint" id="files-state"></span>
             <button class="btn" id="files-reload" type="button">Neu laden</button>
-            <button class="btn" id="files-logout" type="button">Token entfernen</button>
+            <button class="btn" id="files-logout" type="button">Eigenen Token entfernen</button>
           </div>
           <div class="err" id="files-err" hidden></div>
+          <div class="note" id="files-info" hidden></div>
           <div id="files-up" hidden></div>
           <input id="files-dir" type="file" webkitdirectory multiple hidden>
           <details class="faq">
             <summary>So richtest du es ein</summary>
-            <p><b>1. Repo anlegen.</b> <a href="https://github.com/new?name=unterlagen&amp;visibility=private" target="_blank" rel="noopener">Leg auf GitHub ein Repo an</a> und achte darauf, dass <b>Private</b> gewählt ist.</p>
-            <p><b>2. Token erstellen.</b> <a href="https://github.com/settings/personal-access-tokens/new?name=Semester-Tracker+Unterlagen&amp;description=Unterlagen+f%C3%BCr+den+Semester-Tracker&amp;expires_in=180&amp;contents=write" target="_blank" rel="noopener">Öffne diese GitHub-Seite</a>. Wähl bei „Repository access“ den Punkt „Only select repositories“ und dort dein Repo. Das Recht „Contents“ steht schon auf „Read and write“, damit du hochladen kannst. Dann ganz unten „Generate token“. Der Token gilt nur für dieses eine Repo.</p>
-            <p><b>3. Verbinden.</b> Trag oben das Repo ein, füg den Token ein und tipp auf Verbinden. Auf jedem weiteren Gerät brauchst du nur noch den Token.</p>
-            <p><b>Ohne zweiten Token:</b> Hast du Sync eingerichtet, versucht die Seite zuerst deinen Sync-Token. Gibst du ihm auf GitHub unter <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">deinen Tokens</a> zusätzlich das Recht „repo“, reicht das Repo oben, und es geht auf allen Geräten mit Sync. Dieser Token darf dann aber alle deine Repos lesen und ändern, ein eigener Token nur das eine.</p>
-            <p><b>4. Hochladen.</b> Tipp am Rechner auf „Unterlagen hochladen“ und wähl den Ordner, auf den sich die Pfade im Plan beziehen. Steht im Plan „Analysis 3/Serien/Serie_5.pdf“, wählst du den Ordner, in dem „Analysis 3“ liegt. Die Seite lädt nur hoch, was der Plan nennt, und beim nächsten Mal nur, was neu ist oder sich geändert hat. Du kannst die Dateien auch selbst ins Repo legen, zum Beispiel mit Git, solange die Pfade stimmen.</p>
-            <p><b>Plan aus dem Repo:</b> Liegt im Hauptordner des Repos eine Datei „Lernplan.csv“, lädt die Seite deinen Plan von dort, auf jedem Gerät und ohne Import. Ändert sich die Datei, kommt die neue Version von selbst. Deine Haken bleiben bei Einträgen mit derselben id. Änderungen am Plan hier in der Seite werden dann von der nächsten neuen Version ersetzt.</p>
+            <p><b>1. Repo anlegen.</b> <a href="https://github.com/new?name=unterlagen&amp;visibility=private" target="_blank" rel="noopener">Leg auf GitHub ein Repo an</a> und wähl dabei <b>Private</b>. Skripte und Prüfungen dürfen nicht öffentlich liegen.</p>
+            <p><b>2. Zugang, wenn du Sync nutzt.</b> Öffne auf GitHub <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">deine Tokens</a>, klick auf den Token, den du für den Sync verwendest, setz den Haken bei „repo“ und klick ganz unten auf <b>Update token</b>. Nicht auf „Regenerate token“: Dann gilt der alte Token nicht mehr und du müsstest den neuen auf jedem Gerät unter Sync &amp; Daten eintragen. Mehr ist nicht nötig, die Seite nimmt den Sync-Token von selbst. Er darf dann allerdings alle deine Repos lesen und ändern.</p>
+            <p><b>2. Zugang ohne Sync, oder nur für dieses eine Repo.</b> <a href="https://github.com/settings/personal-access-tokens/new?name=Semester-Tracker+Unterlagen&amp;description=Unterlagen+f%C3%BCr+den+Semester-Tracker&amp;expires_in=180&amp;contents=write" target="_blank" rel="noopener">Erstell einen eigenen Token</a>, wähl bei „Repository access“ den Punkt „Only select repositories“ und dein Repo, dann „Generate token“. Füg ihn oben ein. Er gilt nur in diesem Browser, auf jedem weiteren Gerät fügst du ihn nochmal ein.</p>
+            <p><b>3. Repo eintragen.</b> Oben den Namen eintragen, zum Beispiel „dein-name/unterlagen“. Steht danach „Verbunden“, bist du fertig.</p>
+            <p><b>4. Dateien ins Repo.</b> Die Pfade im Repo müssen denen im Plan entsprechen: Steht im Plan „Analysis 3/Serien/Serie_5.pdf“, liegt die Datei im Repo unter genau diesem Pfad. Am Rechner geht das mit „Unterlagen hochladen“: Ordner wählen, auf den sich die Pfade beziehen, die Seite lädt nur hoch, was der Plan nennt, und beim nächsten Mal nur Neues. Wer es automatisch will, lässt einen Abgleich auf dem eigenen Rechner laufen, der die Dateien mit Git ins Repo schiebt.</p>
+            <p><b>Plan aus dem Repo:</b> Liegt im Hauptordner des Repos eine „Lernplan.csv“, kommt dein Plan von dort, auf jedem Gerät und ohne Import. Ändert sich die Datei, ist die neue Version beim nächsten Öffnen da. Haken bleiben bei Einträgen mit derselben id. Änderungen am Plan hier in der Seite ersetzt die nächste neue Version.</p>
             <p><b>Tagesblätter:</b> Liegt im Repo ein Ordner „Tagesblaetter“ und beginnt ein Dateiname darin mit der id eines Eintrags, bekommt der Eintrag den Knopf „Tagesblatt“. Blätter als HTML öffnen sich hier in der Seite, abgeschottet von deinen Daten. Verweise im Blatt auf andere Dateien im Repo funktionieren.</p>
-            <p>Geöffnete Dateien merkt sich der Browser, damit sie beim nächsten Mal sofort da sind. „Token entfernen“ löscht sie wieder von diesem Gerät.</p>
+            <p>Geöffnete Dateien merkt sich der Browser, damit sie beim nächsten Mal sofort da sind. „Eigenen Token entfernen“ löscht sie wieder von diesem Gerät.</p>
           </details>
         </div>
         <div class="sub-h"><span>Plan als Datei</span></div>
@@ -2314,8 +2315,9 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   const SHEET_DIRS = ["tagesblaetter", "tagesblätter", "tagesblatter"];
   const FKIND = { pdf: "pdf", html: "html", htm: "html", png: "img", jpg: "img", jpeg: "img", gif: "img", webp: "img", svg: "img", md: "text", txt: "text", tex: "text", csv: "text", json: "text", py: "text", m: "text" };
   const FMIME = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml" };
-  let filesToken = ls.get(LS_FILES) || "", fNote = "";
-  const fTok = () => filesToken || token;
+  let filesToken = ls.get(LS_FILES) || "", fNote = "", fOwnOpen = false;
+  // Welche Token die Seite für das Repo versucht, der Reihe nach: ein eigens eingefügter, dann der Sync-Token.
+  const fToks = () => { const a = []; if (filesToken) a.push(["own", filesToken]); if (token && token !== filesToken) a.push(["sync", token]); return a; };
   // Das Repo steht in ur (gilt auch ohne Plan). Ältere Pläne hatten es in lp.repo.
   const fRepo = () => { const u = items.ur; return u && typeof u === "object" && typeof u.repo === "string" ? repoOk(u.repo) : PLAN ? PLAN.repo : ""; };
   const fKey = (p) => String(p).normalize("NFC").toLowerCase().replace(/\\/g, "/").replace(/\/{2,}/g, "/").replace(/^(\.\/)+|^\/+|\/+$/g, "");
@@ -2324,9 +2326,9 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   const fKind = (en) => FKIND[fExt(en.path)] || "file";
   const okFrag = (f) => (/^#[\w=&.,%-]{1,80}$/.test(f) ? f : "");
   const httpErr = (r) => Object.assign(new Error("http"), { status: r.status });
-  const blankFx = (repo, tok) => ({ repo, tok, state: !repo ? "off" : !tok ? "need" : "load", err: "", at: 0, tried: 0, busy: false, empty: false, planBusy: false, planTried: "", planErr: "", n: 0, files: new Map(), dirs: new Map(), sheets: null, sheetsFor: null, stats: null, statsFor: null });
+  const blankFx = (repo, key, tok) => ({ repo, key, tok, via: "", state: !repo ? "off" : !tok ? "need" : "load", err: "", fails: [], at: 0, tried: 0, busy: false, empty: false, info: "", planBusy: false, planTried: "", planErr: "", n: 0, files: new Map(), dirs: new Map(), sheets: null, sheetsFor: null, stats: null, statsFor: null });
   // Dateiliste des Repos. state: off (kein Repo), need (kein Token), load, ok, err
-  let fx = blankFx("", "");
+  let fx = blankFx("", "", "");
 
   // Verzeichnis über Einträge mit Pfad: Dateien nach bereinigtem Pfad, und jeder übergeordnete Ordner kennt seine Dateien.
   function mkIndex(list) {
@@ -2341,20 +2343,34 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     const ix = mkIndex(list.filter(row => Array.isArray(row) && typeof row[0] === "string" && /^[0-9a-f]{40,64}$/.test(row[1])).map(row => ({ path: row[0], sha: row[1], size: +row[2] || 0 })));
     fx.files = ix.files; fx.dirs = ix.dirs; fx.sheetsFor = null; fx.statsFor = null; fx.n = ix.files.size; fx.at = at;
   }
-  function filesErr(st, listing) {
-    return st === 401 ? "Der Token ist ungültig oder abgelaufen. Erstell einen neuen und verbinde neu."
-      : st === 409 ? "Das Repo ist noch leer. Lad unten deine Unterlagen hoch."
-      : (st === 404 || st === 403) && listing ? "Das Repo wurde nicht gefunden, oder der Token darf es nicht lesen. " + (filesToken ? "Prüf den Namen und ob der Token für dieses Repo gilt." : "Versucht wurde dein Sync-Token. Gib ihm auf GitHub zusätzlich das Recht „repo“ oder trag hier einen eigenen Token für das Repo ein.")
+  function filesErr(st) {
+    return st === 401 ? "GitHub lehnt den Token ab. Lad unter Plan verwalten die Dateiliste neu."
       : st === 404 || st === 403 ? "Die Datei liess sich nicht laden. Lad unter Plan verwalten die Dateiliste neu."
       : st ? "GitHub antwortet gerade nicht (Fehler " + st + "). Versuch es später nochmal."
       : "Keine Verbindung zu GitHub. Bist du online?";
   }
+  // Erklärt, warum keiner der Token das Repo lesen konnte. Pro Token ein Satz, damit klar ist, welcher woran scheitert.
+  const UPDATE_HINT = "Auf GitHub unter Settings → Developer settings → Tokens (classic) den Token öffnen, Haken bei „repo“ setzen und ganz unten „Update token“ klicken, nicht „Regenerate token“.";
+  function listErr(fails) {
+    if (fails.some(f => !f.status)) return "Keine Verbindung zu GitHub. Bist du online?";
+    if (fails.some(f => f.status === 409)) return "Das Repo ist noch leer. Sobald deine Unterlagen drin sind, erscheinen sie hier.";
+    return fails.map(f => {
+      const own = f.via === "own", sc = f.scopes == null ? null : f.scopes.split(",").map(x => x.trim()).filter(Boolean);
+      if (f.status === 401) return own ? "GitHub lehnt den eingefügten Token ab: ungültig, abgelaufen oder nicht ganz kopiert."
+        : "GitHub lehnt deinen Sync-Token ab. Hast du ihn auf GitHub neu erzeugt („Regenerate“), gilt der alte nicht mehr. Trag den neuen unter Einrichten → Sync & Daten ein, dann läuft auch der Sync wieder.";
+      if (f.status === 403 || f.status === 404) {
+        if (sc && sc.indexOf("repo") < 0) return (own ? "Dem eingefügten Token" : "Deinem Sync-Token") + " fehlt das Recht „repo“" + (sc.length ? " (er hat: " + sc.join(", ") + ")" : "") + ". " + UPDATE_HINT;
+        return (own ? "Der eingefügte Token" : "Dein Sync-Token") + " sieht das Repo „" + fx.repo + "“ nicht. Stimmt der Name? " + (own ? "Ein eigener Token muss für genau dieses Repo freigegeben sein." : "");
+      }
+      return "GitHub antwortet gerade nicht (Fehler " + f.status + "). Versuch es später nochmal.";
+    }).join(" ");
+  }
   // Gleicht Repo und Token mit dem Plan ab und lädt die Dateiliste, wenn sie fehlt oder älter als zehn Minuten ist.
   function ensureFiles(force) {
-    const repo = fRepo(), tok = repo ? fTok() : "";
-    if (repo !== fx.repo || tok !== fx.tok) {
-      fx = blankFx(repo, tok); force = true;
-      if (repo && tok) { try { const c = JSON.parse(ls.get(LS_TREE) || "null"); if (c && c.repo === repo && Array.isArray(c.list)) { setListing(c.list, +c.at || 0); fx.state = "ok"; } } catch (e) {} }
+    const repo = fRepo(), toks = repo ? fToks() : [], key = toks.map(t => t[1]).join(" ");
+    if (repo !== fx.repo || key !== fx.key) {
+      fx = blankFx(repo, key, toks.length ? toks[0][1] : ""); force = true;
+      if (repo && toks.length) { try { const c = JSON.parse(ls.get(LS_TREE) || "null"); if (c && c.repo === repo && Array.isArray(c.list)) { setListing(c.list, +c.at || 0); fx.state = "ok"; } } catch (e) {} }
     }
     if (fx.state === "off" || fx.state === "need" || fx.busy || (!force && Date.now() - fx.tried < 6e5)) return;
     loadListing();
@@ -2362,8 +2378,22 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   async function loadListing() {
     const me = fx; me.busy = true; me.tried = Date.now();
     try {
-      const r = await fetch(GH + "/repos/" + me.repo + "/git/trees/HEAD?recursive=1", { headers: { Authorization: "Bearer " + me.tok, Accept: "application/vnd.github+json" }, cache: "no-store" });
-      if (!r.ok) throw httpErr(r);
+      let r = null; const fails = [];
+      for (const [via, tok] of fToks()) {
+        let x; try { x = await fetch(GH + "/repos/" + me.repo + "/git/trees/HEAD?recursive=1", { headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, cache: "no-store" }); }
+        catch (e) { fails.push({ via, status: 0 }); break; }
+        if (x.ok) { r = x; me.tok = tok; me.via = via; break; }
+        fails.push({ via, status: x.status, scopes: x.headers.get("x-oauth-scopes") });
+        if (x.status === 409) break;
+      }
+      if (me !== fx) return;
+      me.fails = fails;
+      if (!r) throw Object.assign(new Error("list"), { status: fails.length && fails.every(f => f.status) ? fails[0].status : 0 });
+      // Der eingefügte Token taugt nicht, der Sync-Token schon: dann den eingefügten vergessen
+      if (me.via === "sync" && filesToken && fails.some(f => f.via === "own" && f.status === 401)) {
+        filesToken = ""; ls.del(LS_FILES); me.key = token; fNote = "";
+        me.info = "Der eingefügte Token wurde von GitHub abgelehnt. Die Seite nutzt jetzt deinen Sync-Token.";
+      }
       const j = await r.json(), list = (Array.isArray(j.tree) ? j.tree : []).filter(t => t && t.type === "blob").map(t => [t.path, t.sha, +t.size || 0]);
       if (me !== fx) return;
       setListing(list, Date.now()); me.state = "ok"; me.empty = false; repoPlan(me); me.err = j.truncated ? "Das Repo hat zu viele Dateien, die Liste ist unvollständig." : "";
@@ -2372,7 +2402,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
       try { caches.open(FCACHE).then(c => c.keys().then(ks => ks.forEach(k => { if (!keep.has(k.url.split("/").pop())) c.delete(k); }))).catch(() => {}); } catch (e) {}
     } catch (e) {
       if (me !== fx) return;
-      me.err = filesErr(e.status, true); me.empty = e.status === 409;
+      me.err = listErr(me.fails.length ? me.fails : [{ status: e.status || 0 }]); me.empty = e.status === 409;
       if ([401, 403, 404, 409].indexOf(e.status) >= 0 || me.state !== "ok") me.state = "err";   // ohne Netz oder bei einer Störung bleibt die gemerkte Liste benutzbar
     }
     me.busy = false;
@@ -2398,7 +2428,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
       pMsg = { text: first ? "Dein Plan ist da: " + m.blocks.length + " Einträge aus Lernplan.csv in deinem Repo." : "Neue Version deines Plans aus dem Repo übernommen (" + m.blocks.length + " Einträge). Deine Haken sind geblieben." };
       savePlan(m.blocks);
     } catch (e) {
-      if (me === fx) { me.planErr = e.status ? filesErr(e.status, false) : e.message === "datum" || e.message === "leer" ? "Die Lernplan.csv im Repo liess sich nicht lesen. Ihr fehlt die Spalte „datum“ oder sie hat keine gültigen Zeilen." : filesErr(0, false); me.planTried = ""; }
+      if (me === fx) { me.planErr = e.status ? filesErr(e.status) : e.message === "datum" || e.message === "leer" ? "Die Lernplan.csv im Repo liess sich nicht lesen. Ihr fehlt die Spalte „datum“ oder sie hat keine gültigen Zeilen." : filesErr(0, false); me.planTried = ""; }
     }
     me.planBusy = false;
     if (me === fx) { if (tab === "plan") drawPlan(); else filesUi(); }
@@ -2531,7 +2561,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
       else fileNote(node, name + " ist geladen. Tipp nochmal, dann geht die Datei auf.", false);
     } catch (e) {
       if (win) { try { win.close(); } catch (x) {} }
-      fileNote(node, filesErr(e.status, false), true);
+      fileNote(node, filesErr(e.status), true);
     }
   }
   function fileChip(en, label, frag, cls) {
@@ -2594,7 +2624,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
         body.replaceChildren(f); rdr.frame = f;
       } else if (kind === "text") body.replaceChildren(el("pre", null, text));
       else { const img = el("img"); img.alt = fName(it.en.path); img.src = rawUrl(it.en); body.replaceChildren(img); }
-    } catch (e) { if (rdr && rdr.seq === seq) body.replaceChildren(el("div", "err", filesErr(e.status, false))); }
+    } catch (e) { if (rdr && rdr.seq === seq) body.replaceChildren(el("div", "err", filesErr(e.status))); }
   }
   function closeReader() { const dlg = $("reader"); if (dlg.close && dlg.open) dlg.close(); else { dlg.removeAttribute("open"); readerClosed(); } }
   function readerClosed() {
@@ -2743,34 +2773,38 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     $("pm-files").scrollIntoView({ block: "center" }); const t = $(fRepo() ? "files-token" : "plan-repo"); if (t && !t.closest("[hidden]")) t.focus();
   }
   function filesUi() {
-    const repo = fRepo(), live = fx.state === "load" || fx.state === "ok" || fx.state === "err";
-    // Das Token-Feld verschwindet, sobald ein Token da ist oder der Sync-Token reicht. Bei einem Fehler lässt sich direkt ein neuer einfügen.
-    $("files-off").hidden = (!!filesToken || fx.state === "ok" || fx.state === "load") && fx.state !== "err"; $("files-on").hidden = !(filesToken || live);
+    const repo = fRepo(), live = fx.state === "load" || fx.state === "ok" || fx.state === "err", bad = fx.state === "err" && !fx.busy && !fx.empty;
+    // Das Feld für einen eigenen Token steht nur da, wenn es keinen Sync-Token gibt, wenn nichts klappt oder wenn man es aufklappt
+    $("files-off").hidden = !(fOwnOpen || !token || bad) || !!filesToken && !bad;
+    $("files-on").hidden = !(filesToken || live);
     $("files-logout").hidden = !filesToken; $("files-reload").hidden = !live;
     const st = $("files-state"); st.replaceChildren();
+    const who = fx.via === "own" ? " mit deinem eigenen Token" : fx.via === "sync" ? " über deinen Sync-Token" : "";
     if (fx.state === "ok") {
       const s = srcStats();
-      st.append("Verbunden" + (filesToken ? "" : " über deinen Sync-Token") + ": " + fx.n + (fx.n === 1 ? " Datei" : " Dateien") + " im Repo" + (s.sheets ? ", " + s.sheets + (s.sheets === 1 ? " Tagesblatt" : " Tagesblätter") : "") + "."
+      st.append("Verbunden" + who + ": " + fx.n + (fx.n === 1 ? " Datei" : " Dateien") + " im Repo" + (s.sheets ? ", " + s.sheets + (s.sheets === 1 ? " Tagesblatt" : " Tagesblätter") : "") + "."
         + (s.all ? " Aus dem Plan gefunden: " + (s.all - s.miss.length) + " von " + s.all + ". " : " "));
       if (fx.files.has(PLAN_FILE)) st.append("Dein Plan kommt aus Lernplan.csv im Repo und aktualisiert sich selbst. ");
       if (s.miss.length) st.append(button("linkbtn", "Fehlende anzeigen", () => openReader({ label: "Nicht im Repo gefunden", text: s.miss.join("\n") })));
       if (fx.busy) st.append(" Lade neu …");
-    } else if (live) st.append(fx.busy ? "Lade die Dateiliste …" : "Nicht verbunden.");
-    else if (filesToken) st.append(repo ? "" : "Token gespeichert. Trag oben noch das Repo ein.");
-    const msg = fNote || (live && !fx.busy ? fx.err || fx.planErr || "" : ""), er = $("files-err"); er.hidden = !msg; er.textContent = msg;
-    const hint = $("files-hint"), show = !!repo && (fx.state === "need" || (fx.state === "err" && !fx.busy)); hint.hidden = !show; hint.replaceChildren();
-    if (show) hint.append(fx.state === "need" ? "Auf diesem Gerät fehlt noch der Token für deine Unterlagen. " : "Deine Unterlagen sind gerade nicht erreichbar. ", button("linkbtn", "Einrichten", gotoFiles));
+    } else if (live) st.append(fx.busy ? "Verbinde mit deinem Repo …" : fx.empty ? "Verbunden" + who + ", das Repo ist noch leer." : "Nicht verbunden.");
+    else if (!repo && (filesToken || token)) st.append("Trag oben noch das Repo ein.");
+    if (token && !filesToken && $("files-off").hidden && live) st.append(" ", button("linkbtn", "Eigenen Token verwenden", () => { fOwnOpen = true; filesUi(); $("files-token").focus(); }));
+    const msg = fNote || (live && !fx.busy ? (fx.empty ? "" : fx.err) || fx.planErr || "" : ""), er = $("files-err"); er.hidden = !msg; er.textContent = msg;
+    const info = $("files-info"); info.hidden = !fx.info; info.textContent = fx.info || "";
+    const hint = $("files-hint"), show = !!repo && (fx.state === "need" || bad); hint.hidden = !show; hint.replaceChildren();
+    if (show) hint.append(fx.state === "need" ? "Die Seite hat noch keinen Zugang zu deinem Repo. " : "Deine Unterlagen sind gerade nicht erreichbar. ", button("linkbtn", "Ansehen", gotoFiles));
     upUi();
   }
   function filesConnect() {
     const v = $("files-token").value.trim(); if (!v) { $("files-token").focus(); return; }
-    filesToken = v; ls.set(LS_FILES, v); $("files-token").value = "";
+    filesToken = v; fOwnOpen = false; ls.set(LS_FILES, v); $("files-token").value = "";
     saveRepo(); ensureFiles(); filesUi();
     if (!fRepo() && !fNote) { fNote = "Trag oben noch das Repo ein, zum Beispiel dein-name/unterlagen."; filesUi(); }
   }
   function filesLogout() {
     if (up && up.phase === "run") up.ctl.abort();
-    filesToken = ""; fNote = ""; up = null; ls.del(LS_FILES); ls.del(LS_TREE);
+    filesToken = ""; fNote = ""; fOwnOpen = false; up = null; ls.del(LS_FILES); ls.del(LS_TREE);
     fView.forEach(u => URL.revokeObjectURL(u)); fView.clear(); fMem.clear();
     try { caches.delete(FCACHE).catch(() => {}); } catch (e) {}
     drawPlan();
@@ -2838,7 +2872,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
       const t = new Date();
       status("ok", "Synchronisiert um " + pad(t.getHours()) + ":" + pad(t.getMinutes()));
     } catch (e) {
-      if (e.status === 401) status("warn", "Token ungültig oder abgelaufen. Sync trennen und neuen Token einfügen.");
+      if (e.status === 401) status("warn", "GitHub lehnt den Token ab (abgelaufen oder auf GitHub neu erzeugt). „Sync trennen“ und den aktuellen Token einfügen, deine Einträge bleiben erhalten.");
       else if (e.status === 403 || e.status === 404) status("warn", "Token hat kein Gist-Recht. Neuen Token mit dem Recht „gist“ erstellen.");
       else status("warn", "Sync gerade nicht möglich (offline?). Änderungen sind lokal gespeichert.");
     } finally {
