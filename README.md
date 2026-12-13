@@ -1,6 +1,6 @@
 # Semester Tracker
 
-Behalte den Überblick, welche Vorlesungen und Übungen du verpasst hast, was du schon nachgeholt hast und wie weit du mit den Serien bist.
+Behalte den Überblick, welche Vorlesungen und Übungen du verpasst hast, was du schon nachgeholt hast und wie weit du mit den Serien bist. Für die Prüfungsphase gibt es einen Lernplan zum Abhaken.
 
 **Zur Seite: https://maxniewo.github.io/semester-tracker/**
 
@@ -8,6 +8,7 @@ Behalte den Überblick, welche Vorlesungen und Übungen du verpasst hast, was du
 
 - **Vorlesungen:** Jede Semesterwoche zeigt deine Termine. Tippen wechselt zwischen besucht, verpasst und nachgeholt. Oben steht, was noch offen ist.
 - **Serien:** Pro Kurs gibt es nummerierte Serien mit den Zuständen noch nicht gemacht, in Bearbeitung und erledigt. Pro Kurs stellst du ein, in welcher Woche Serie 1 kam. Serien können jede Woche oder alle 2 Wochen kommen.
+- **Lernphase:** Dein Plan für die Prüfungsphase. Oben steht, was heute dran ist, darunter der Rückstand, der Stand über alle Tage und pro Fach der Countdown bis zur Prüfung.
 - **Einrichten:** Semesterstart und Anzahl Wochen festlegen, Kurse mit ihren Terminen anlegen, Kurse abwählen, die du nicht belegst.
 
 ## Presets
@@ -26,11 +27,41 @@ Die festen Presets oben in der Galerie stehen in der Datei `presets.json`. Als B
 
 Sortiert wird nach Likes, also nach der Anzahl 👍-Reaktionen auf dem Issue. Die Galerie zeigt zuerst sechs Presets, der Rest kommt über "Mehr anzeigen" oder die Suche.
 
+## Lernphase
+
+Im Reiter Lernphase trägst du Prüfungen und Lernblöcke ein oder importierst einen fertigen Plan als CSV-Datei.
+
+- **Lernblöcke** haben ein Datum, ein Fach, geplante Stunden und eine Aufgabe. Das Kästchen hakt einen Block ab. Blöcke aus vergangenen Tagen, die noch offen sind, landen im Rückstand. Dort holst du sie nach oder streichst sie bewusst, dann zählen sie nicht mehr.
+- **Prüfungen** geben pro Fach den Countdown. **Termine und freie Tage** stehen im Plan, zählen aber nicht zum Fortschritt.
+- **Optionale Blöcke** zählen erst, wenn du sie abhakst.
+- **Material:** Links öffnen sich direkt. Dateien auf deinem Gerät kann eine Webseite nicht öffnen, ein Tipp kopiert deshalb den Pfad. Pro Fach kannst du Links hinterlegen, zum Beispiel zur Kursseite.
+- **Stand:** Der Balken zeigt die erledigten Stunden, der Strich das Soll bis heute. Jedes Kästchen im Massband ist ein Tag.
+
+### CSV-Datei
+
+Eine Zeile pro Eintrag, in der ersten Zeile stehen die Spaltennamen. Als Trennzeichen geht Komma oder Strichpunkt. Pflicht ist nur `datum`. Eine Vorlage gibt es im Reiter unter Plan verwalten.
+
+| Spalte | Inhalt |
+|---|---|
+| `datum` | Tag des Eintrags, als `2027-01-12` oder `12.01.2027` |
+| `von`, `bis` | Uhrzeit wie `08:00` |
+| `fach` | Name des Fachs |
+| `art` | zum Beispiel Thema, Serie, Altklausur. `Prüfung` macht die Zeile zum Prüfungstermin |
+| `aufgabe` | was genau zu tun ist |
+| `quellen` | Dateien oder Links, getrennt mit ` \| `. Links beginnen mit `https://`, ein Titel davor wird zur Beschriftung |
+| `stunden` | geplante Stunden. Ohne Angabe zählt die Zeit zwischen `von` und `bis`. 0 Stunden bedeutet Termin oder frei |
+| `optional` | `ja` für Blöcke, die wegfallen dürfen |
+| `id` | eigene Kennung pro Zeile. Damit bleiben die Haken erhalten, wenn du den Plan später geändert neu importierst |
+| `erledigt` | `ja` setzt beim Import den Haken |
+
+Exportieren schreibt dasselbe Format. So lässt sich ein Plan in einer Tabelle ändern und wieder importieren oder weitergeben.
+
 ## Daten und Privatsphäre
 
 - Es gibt keinen Server und kein Konto. Deine Einträge liegen im Browser (localStorage).
 - Optional kannst du sie über einen GitHub-Token mit dem Recht `gist` in einem privaten Gist auf deinem eigenen Konto speichern. So bleiben mehrere Geräte synchron.
-- Geteilte Presets enthalten nur Semesterdaten und Kurse, keine Einträge.
+- Geteilte Presets enthalten nur Semesterdaten und Kurse, keine Einträge und keinen Lernplan.
+- Der Lernplan gehört zu deinen Einträgen. Er wird nur über deinen eigenen Sync oder als Datei weitergegeben, die du selbst exportierst.
 
 ## Selbst hosten
 
