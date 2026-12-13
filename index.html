@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Semester Tracker</title>
-<meta name="description" content="Verpasste Vorlesungen, Übungen und Serien im Semester im Blick behalten. Mit eigenen Kursen und teilbaren Presets.">
+<meta name="description" content="Verpasste Vorlesungen, Übungen und Serien im Semester im Blick behalten und die Prüfungsphase planen. Mit eigenen Kursen und teilbaren Presets.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Semester">
 <meta name="theme-color" content="#f3f5f6" media="(prefers-color-scheme: light)">
@@ -54,7 +54,7 @@ body {
   padding: calc(env(safe-area-inset-top, 0px) + 20px) 14px calc(env(safe-area-inset-bottom, 0px) + 28px);
 }
 [hidden] { display: none !important; }
-button, input { font: inherit; color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
 button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 a { color: var(--blue); }
 h1, h2, h3 { margin: 0; font-family: var(--f-display); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; text-wrap: balance; }
@@ -285,7 +285,7 @@ a.btn.primary { color: var(--sheet); }
 .card.folded .fold-body { display: none; }
 .card.folded .card-top { border-bottom: 0; padding-bottom: 0; }
 .filters:empty { display: none; }
-.cnt { font-family: var(--f-mono); font-size: 15px; font-weight: 600; color: var(--red); letter-spacing: 0; }
+.cnt { font-family: var(--f-mono); font-size: 15px; font-weight: 600; color: var(--red); letter-spacing: 0; text-transform: none; }
 .day.today { background: var(--today); outline: 6px solid var(--today); }
 .now-tag { font-family: var(--f-display); font-weight: 700; font-size: 11px; letter-spacing: .1em; margin-left: auto; }
 #edit-bar { border-color: var(--amber); border-width: 2px; }
@@ -311,6 +311,107 @@ a.btn.primary { color: var(--sheet); }
 #incoming:empty { display: none; }
 .colophon a { color: inherit; }
 .colophon .foot { font-size: inherit; text-transform: inherit; }
+
+/* Lernphase: Blöcke zum Abhaken, Massband über alle Tage, Fächer mit Countdown */
+.h-sub { font-family: var(--f-mono); font-size: 12px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; text-transform: none; }
+.lbl { font-family: var(--f-mono); font-size: 11px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .08em; }
+.memo { border: 1px dashed var(--hair); padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; font-size: 14px; max-width: 86ch; }
+.pblist { display: flex; flex-direction: column; min-width: 0; }
+.pb { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 0 12px; align-items: start; padding: 5px 0; border-top: 1px solid var(--hair); scroll-margin-top: 16px; }
+.pb:first-child { border-top: 0; }
+.pb-check { width: 30px; height: 30px; margin-top: 2px; border: 1.5px solid var(--line); background: transparent; cursor: pointer; padding: 0; display: grid; place-items: center;
+  font-size: 16px; font-weight: 700; line-height: 1; transition: background-color .12s, border-color .12s; }
+.pb-check:hover { background-color: var(--fill); }
+.pb.late .pb-check { border-color: var(--red); background-image: repeating-linear-gradient(-45deg, var(--red-soft) 0 2px, transparent 2px 6px); }
+.pb.done .pb-check { border-color: var(--green); background: var(--green); color: var(--sheet); }
+.pb.skip .pb-check { border: 1px dashed var(--ink-2); color: var(--ink-2); }
+.pb-mark { width: 30px; height: 30px; margin-top: 2px; display: grid; place-items: center; font-family: var(--f-mono); font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.pb-mark.x { border: 1.5px solid var(--red); color: var(--red); }
+.pb-main { min-width: 0; display: flex; flex-direction: column; }
+.pb-head { display: grid; grid-template-columns: 96px minmax(0, 300px) minmax(0, 1fr); gap: 0 14px; align-items: baseline; width: 100%; min-height: 34px;
+  text-align: left; border: 0; background: none; padding: 6px 0; cursor: pointer; }
+.pb-time { font-family: var(--f-mono); font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.pb-ttl { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; min-width: 0; }
+.pb-subj { font-weight: 600; overflow-wrap: anywhere; }
+.pb-kind { font-family: var(--f-mono); font-size: 11.5px; color: var(--ink-2); }
+.pb-sum { color: var(--ink-2); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pb-head:hover .pb-subj { text-decoration: underline; }
+.pb.aside .pb-sum, .pb.exam .pb-sum { white-space: normal; overflow: visible; }
+.pb.aside .pb-subj { font-weight: 500; color: var(--ink-2); }
+.pb.exam .pb-subj { color: var(--red); font-family: var(--f-display); font-weight: 700; font-size: 16px; text-transform: uppercase; letter-spacing: .06em; }
+.pb.exam .pb-sum { color: var(--ink); }
+.pb.done .pb-subj, .pb.skip .pb-subj { color: var(--ink-2); }
+.pb.skip .pb-subj, .pb.skip .pb-sum { text-decoration: line-through; }
+.pb.open:not(.aside):not(.exam) .pb-sum { display: none; }
+.pb-body { display: flex; flex-direction: column; gap: 10px; padding: 2px 0 10px; }
+.pb-task { margin: 0; max-width: 80ch; }
+.srcs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.src { border: 1px solid var(--hair); background: transparent; padding: 2px 8px; font-family: var(--f-mono); font-size: 12px; line-height: 1.5; cursor: pointer; text-align: left;
+  color: var(--ink); text-decoration: none; overflow-wrap: anywhere; max-width: 100%; }
+.src:hover { border-color: var(--line); }
+a.src { color: var(--blue); border-color: currentColor; }
+.src.ok { border-color: var(--green); color: var(--green); }
+.row > .inp { flex: 1 1 150px; width: auto; }
+textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.4; }
+.fld.wide { grid-column: 1 / -1; }
+.stack { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bar u { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 1.5px solid var(--ink); }
+.bar.big { height: 12px; margin: 2px 0 0; }
+.bar.big i { height: 6px; }
+.pnums { display: flex; flex-wrap: wrap; gap: 2px 16px; font-family: var(--f-mono); font-size: 12.5px; color: var(--ink-2); }
+.pnums b { color: var(--ink); font-weight: 600; }
+.pnums .bad { color: var(--red); }
+.tl { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px 12px; }
+.tl-w { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; max-width: 176px; }
+.tl-l { grid-column: 1 / -1; font-family: var(--f-mono); font-size: 10px; color: var(--ink-2); }
+.tl-d { aspect-ratio: 1; min-width: 0; border: 1px solid var(--ink-2); background: transparent; padding: 0; cursor: pointer; display: grid; place-items: center;
+  font-family: var(--f-mono); font-size: 9px; font-weight: 600; line-height: 1; color: var(--sheet); }
+.tl-d.off { border: 1px dotted var(--hair); cursor: default; }
+.tl-d.d { border-color: var(--green); background: var(--green); }
+.tl-d.w { border-color: var(--amber); background: var(--amber-soft); }
+.tl-d.m { border-color: var(--red); background-image: repeating-linear-gradient(-45deg, var(--red) 0 1.5px, transparent 1.5px 4px); }
+.tl-d.x { border-color: var(--ink); background: var(--ink); }
+.tl-d.today { outline: 2px solid var(--red); outline-offset: 1px; }
+.dot.x { border-color: var(--ink); background: var(--ink); }
+.dot.t { border-color: var(--red); border-width: 2px; }
+.course-h .cd { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.cd b { font-family: var(--f-display); font-weight: 700; font-size: 32px; line-height: .95; font-variant-numeric: tabular-nums; text-transform: uppercase; }
+.cd > span:not(.stamp) { font-family: var(--f-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.cd.warm b { color: var(--amber); }
+.cd.hot b { color: var(--red); }
+.subj-b { display: flex; flex-direction: column; gap: 8px; padding: 8px 14px 14px; min-width: 0; }
+.subj-b .nums { font-family: var(--f-mono); font-size: 12px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.subj-b .nums .bad { color: var(--red); }
+.nextb { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 0; cursor: pointer; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nextb:hover { text-decoration: underline; }
+.week-h .btn { padding: 2px 10px; font-size: 13px; }
+.pdays { display: flex; flex-direction: column; }
+.pday { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 0 8px; padding: 4px 0; border-top: 1px dashed var(--hair); scroll-margin-top: 16px; }
+.pday:first-child { border-top: 0; }
+.pday > .day-l { padding-top: 15px; flex-wrap: wrap; align-content: flex-start; gap: 2px 6px; }
+.pday .now-tag { margin-left: 0; }
+.pday.today { background: var(--today); outline: 6px solid var(--today); }
+#plan-new { display: flex; flex-direction: column; gap: 10px; }
+#plan-new:empty { display: none; }
+#plan-new .editor { margin: 0; background: var(--sheet); }
+/* Unterlagen aus dem privaten Repo: Dateien zum Antippen und der Leser für Tagesblätter */
+.src.file { color: var(--blue); border-color: currentColor; }
+.src.busy { cursor: progress; border-style: dashed; }
+.src.bad { color: var(--red); border-color: currentColor; }
+.reader { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--sheet); color: var(--ink); flex-direction: column; }
+.reader[open] { display: flex; }
+.reader-bar { display: flex; align-items: center; gap: 6px 10px; padding: 8px 12px; border-bottom: 1.5px solid var(--line); flex-wrap: wrap; flex: none; }
+.reader-ttl { font-family: var(--f-display); font-weight: 700; font-size: 16px; text-transform: uppercase; letter-spacing: .06em; min-width: 0; flex: 1 1 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 520px) { .reader-bar .wide { display: none; } .reader-bar { padding: 6px 10px; } }
+.reader-msg { flex: none; padding: 6px 12px; border-bottom: 1px solid var(--hair); font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.reader-msg.bad { color: var(--red); }
+.reader-body { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; -webkit-overflow-scrolling: touch; }
+.reader-body iframe { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; background: #fff; }
+.reader-body pre { margin: 0; padding: 16px; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--f-mono); font-size: 13px; line-height: 1.55; max-width: 100ch; }
+.reader-body img { max-width: 100%; height: auto; margin: 16px auto; display: block; }
+.reader-body .empty, .reader-body .err { margin: 16px; }
+.flist { padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+#pm-files { border-top: 1px dashed var(--hair); padding-top: 10px; }
 @media (max-width: 760px) {
   body { padding-left: 10px; padding-right: 10px; }
   .wrap { padding: 0 12px 18px; gap: 20px; }
@@ -348,6 +449,24 @@ a.btn.primary { color: var(--sheet); }
   .ev-row .fld:nth-child(5) { grid-column: 1 / span 2; }
   .crow .btn { padding: 5px 8px; }
 }
+@media (max-width: 760px) {
+  .pb-head { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+  .pb-sum { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .pb.aside .pb-sum, .pb.exam .pb-sum { display: block; }
+  .pday { grid-template-columns: 34px minmax(0, 1fr); }
+  .pday > .day-l { flex-direction: column; flex-wrap: nowrap; gap: 0; }
+  .cd b { font-size: 28px; }
+}
+/* Vier Register auf schmalen Handys: erst enger setzen, ganz schmal in zwei Reihen */
+@media (max-width: 400px) {
+  .tab { font-size: 13px; padding: 9px 3px; gap: 4px; letter-spacing: .01em; }
+  .tab .n { font-size: 10.5px; }
+}
+@media (max-width: 340px) {
+  .tabbar .tabs { display: grid; grid-template-columns: 1fr 1fr; }
+  .tab:nth-child(2n) { border-right: 0; }
+  .tab:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
@@ -358,7 +477,7 @@ a.btn.primary { color: var(--sheet); }
     <div class="tb-title">
       <span class="tb-lbl">Benennung</span>
       <h1>Semester Tracker</h1>
-      <p>Vorlesungen nachholen, Serien abhaken.</p>
+      <p>Vorlesungen nachholen, Serien abhaken, Lernphase planen.</p>
     </div>
     <div class="tb-cell"><span class="tb-lbl">Semester</span><b id="tb-sem">&nbsp;</b></div>
     <div class="tb-cell"><span class="tb-lbl">Blatt</span><b id="tb-sheet">&nbsp;</b></div>
@@ -384,6 +503,7 @@ a.btn.primary { color: var(--sheet); }
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tab-lec" data-tab="lec" type="button">Vorlesungen <span class="n" id="n-lec"></span></button>
     <button class="tab" role="tab" id="tab-ser" data-tab="ser" type="button">Serien <span class="n" id="n-ser"></span></button>
+    <button class="tab" role="tab" id="tab-plan" data-tab="plan" type="button">Lernphase <span class="n" id="n-plan"></span></button>
     <button class="tab" role="tab" id="tab-setup" data-tab="setup" type="button">Einrichten</button>
   </div>
   <button class="btn" id="jump-top" type="button" hidden>↓ Zur aktuellen Woche</button>
@@ -454,11 +574,143 @@ a.btn.primary { color: var(--sheet); }
     </div>
   </section>
 
+  <!-- Lernphase -->
+  <section class="panel" id="panel-plan" role="tabpanel" aria-labelledby="tab-plan" hidden>
+    <div class="welcome" id="empty-plan" hidden>
+      <h2>Lernphase planen</h2>
+      <p>Hier steht dein Plan für die Prüfungsphase: was heute dran ist, wie viele Tage bis zu jeder Prüfung bleiben und wie weit du pro Fach bist. Erledigte Blöcke hakst du ab.</p>
+      <p>Trag deine Prüfungen und Lernblöcke hier ein oder importier einen fertigen Plan als CSV-Datei, zum Beispiel aus Excel oder Numbers. Wie die Datei aussehen muss, steht unten unter Plan verwalten. Der Plan liegt wie deine anderen Einträge nur in deinem Browser und, wenn du Sync eingerichtet hast, in deinem privaten Gist.</p>
+      <div class="row">
+        <button class="btn primary" id="plan-first-exam" type="button">Prüfung eintragen</button>
+        <button class="btn" id="plan-first-block" type="button">Lernblock eintragen</button>
+        <button class="btn" id="plan-first-import" type="button">Plan importieren (CSV)</button>
+      </div>
+    </div>
+    <div id="plan-new"></div>
+    <div class="panel" id="main-plan">
+      <div class="card" id="card-today">
+        <div class="card-top">
+          <h2><span class="mk">A</span>Heute<span class="h-sub" id="today-date"></span></h2>
+          <span class="row" id="today-info"></span>
+        </div>
+        <div class="memo" id="plan-memo" hidden></div>
+        <p class="hint" id="files-hint" hidden></p>
+        <div class="pblist" id="plan-today"></div>
+        <p class="hint" id="plan-next" hidden></p>
+      </div>
+      <div class="card" id="card-late" hidden>
+        <div class="card-top">
+          <h2><span class="mk">B</span>Rückstand<span class="cnt" id="cnt-late"></span></h2>
+          <button class="btn" id="fold-late" type="button" aria-controls="body-late">Einklappen</button>
+        </div>
+        <div class="fold-body" id="body-late">
+          <p class="hint">Pflichtblöcke aus vergangenen Tagen, die noch offen sind. Hol sie nach und hak sie ab, oder streich sie bewusst. Gestrichene Blöcke zählen nicht mehr zum Plan.</p>
+          <div class="pblist" id="plan-late"></div>
+        </div>
+      </div>
+      <div class="card" id="card-stand">
+        <div class="card-top">
+          <h2><span class="mk">C</span>Stand</h2>
+          <span id="stand-pill"></span>
+        </div>
+        <div class="bar big" id="plan-bar"></div>
+        <div class="pnums" id="plan-nums"></div>
+        <div class="tl" id="plan-tl" aria-hidden="true"></div>
+        <div class="legend" id="tl-legend">
+          <span>Jedes Kästchen ist ein Tag:</span>
+          <span class="sw"><i class="dot d"></i>erledigt</span>
+          <span class="sw"><i class="dot w"></i>teilweise</span>
+          <span class="sw"><i class="dot m"></i>verpasst</span>
+          <span class="sw"><i class="dot x"></i>Prüfung</span>
+          <span class="sw"><i class="dot t"></i>heute</span>
+        </div>
+      </div>
+      <div class="courses" id="plan-subj"></div>
+      <div class="weeks">
+        <div class="sec-head">
+          <h2><span class="mk">D</span>Ganzer Plan</h2>
+          <div class="legend">
+            <span>Kästchen hakt ab, Zeile klappt auf.</span>
+            <span class="sw"><i class="dot m"></i>verpasst</span>
+            <span class="sw"><i class="dot d"></i>erledigt</span>
+            <button class="btn" id="plan-jump" type="button">Zu heute</button>
+          </div>
+        </div>
+        <div class="filters" id="filters-plan"></div>
+        <div id="plan-weeks" class="weeks"></div>
+      </div>
+    </div>
+    <div class="card" id="card-pm">
+      <div class="card-top">
+        <h2><span class="mk">E</span>Plan verwalten</h2>
+        <button class="btn" id="fold-pm" type="button" aria-controls="body-pm">Ausklappen</button>
+      </div>
+      <div class="fold-body" id="body-pm">
+        <div class="row">
+          <button class="btn" id="plan-add" type="button">+ Lernblock</button>
+          <button class="btn" id="plan-add-exam" type="button">+ Prüfung</button>
+          <button class="btn" id="plan-add-note" type="button">+ Termin oder frei</button>
+        </div>
+        <div class="stack" id="pm-meta">
+          <label class="fld"><span>Merkzettel (steht oben bei Heute)</span><textarea class="inp" id="plan-note-in" maxlength="600" rows="3" placeholder="z. B. Erst selbst rechnen, dann die Lösung ansehen."></textarea></label>
+          <label class="fld"><span>Ordner deiner Unterlagen (optional)</span><input class="inp" id="plan-base" type="text" maxlength="200" autocomplete="off" spellcheck="false" placeholder="z. B. ~/Uni/"></label>
+          <p class="hint">Eine Webseite darf keine Dateien auf deinem Gerät öffnen. Ein Tipp auf eine Datei im Plan kopiert deshalb ihren Pfad, und der Ordner von hier wird vorne angehängt. Auf dem Mac fügst du den Pfad im Finder mit ⌘⇧G ein. Links im Plan öffnen sich direkt.</p>
+        </div>
+        <div class="stack" id="pm-files">
+          <div class="sub-h"><span>Unterlagen direkt öffnen (optional)</span></div>
+          <p class="hint">Liegen deine Unterlagen in einem privaten GitHub-Repo, öffnet ein Tipp auf eine Datei im Plan sie direkt, auf jedem Gerät. Die Seite holt sie mit einem Token, der nur dieses Repo lesen darf und nur in diesem Browser liegt. Der Name des Repos wandert mit deinem Plan über den Sync mit.</p>
+          <label class="fld"><span>Privates Repo</span><input class="inp" id="plan-repo" type="text" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="dein-name/unterlagen"></label>
+          <div class="row" id="files-off">
+            <input class="inp" id="files-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub-Token für die Unterlagen">
+            <button class="btn primary" id="files-connect" type="button">Verbinden</button>
+          </div>
+          <div class="row" id="files-on" hidden>
+            <span class="hint" id="files-state"></span>
+            <button class="btn" id="files-reload" type="button">Neu laden</button>
+            <button class="btn" id="files-logout" type="button">Token entfernen</button>
+          </div>
+          <div class="err" id="files-err" hidden></div>
+          <details class="faq">
+            <summary>So richtest du es ein</summary>
+            <p><b>1. Repo anlegen.</b> Leg auf GitHub ein <b>privates</b> Repo an und lad deine Unterlagen hoch. Die Dateien müssen dort unter denselben Pfaden liegen wie im Plan: Steht im Plan „Analysis 3/Serien/Serie_5.pdf“, liegt die Datei im Repo im Ordner „Analysis 3/Serien“.</p>
+            <p><b>2. Token erstellen.</b> <a href="https://github.com/settings/personal-access-tokens/new?name=Semester-Tracker+Unterlagen&amp;description=Liest+die+Unterlagen+f%C3%BCr+den+Semester-Tracker&amp;expires_in=180&amp;contents=read" target="_blank" rel="noopener">Öffne diese GitHub-Seite</a>. Wähl bei „Repository access“ den Punkt „Only select repositories“ und dort dein Repo. Das Leserecht „Contents“ ist schon eingestellt. Dann ganz unten „Generate token“.</p>
+            <p><b>3. Verbinden.</b> Trag oben das Repo ein, füg den Token ein und tipp auf Verbinden. Auf jedem weiteren Gerät brauchst du nur noch den Token.</p>
+            <p><b>Tagesblätter:</b> Liegt im Repo ein Ordner „Tagesblaetter“ und beginnt ein Dateiname darin mit der id eines Eintrags, bekommt der Eintrag den Knopf „Tagesblatt“. Blätter als HTML öffnen sich hier in der Seite, abgeschottet von deinen Daten. Verweise im Blatt auf andere Dateien im Repo funktionieren.</p>
+            <p>Geöffnete Dateien merkt sich der Browser, damit sie beim nächsten Mal sofort da sind. „Token entfernen“ löscht sie wieder von diesem Gerät.</p>
+          </details>
+        </div>
+        <div class="sub-h"><span>Plan als Datei</span></div>
+        <div class="row">
+          <button class="btn" id="plan-import" type="button">CSV importieren</button>
+          <button class="btn" id="plan-export" type="button">CSV exportieren</button>
+          <button class="btn" id="plan-template" type="button">Vorlage herunterladen</button>
+          <button class="btn danger" id="plan-del" type="button">Plan löschen</button>
+          <input id="plan-file" type="file" accept=".csv,.txt,text/csv,text/plain" hidden>
+        </div>
+        <details class="faq">
+          <summary>Aufbau der CSV-Datei</summary>
+          <p>Eine Zeile pro Eintrag, in der ersten Zeile stehen die Spaltennamen. Als Trennzeichen geht Komma oder Strichpunkt. Pflicht ist nur die Spalte <b>datum</b>, alle anderen kannst du weglassen. Die Vorlage zeigt ein Beispiel.</p>
+          <p><b>datum</b> Tag des Eintrags, als 2027-01-12 oder 12.01.2027.<br>
+          <b>von</b>, <b>bis</b> Uhrzeit wie 08:00.<br>
+          <b>fach</b> Name des Fachs. Pro Fach gibt es eine Karte mit Fortschritt.<br>
+          <b>art</b> zum Beispiel Thema, Serie oder Altklausur. Steht hier <b>Prüfung</b>, ist die Zeile dein Prüfungstermin und das Fach bekommt einen Countdown.<br>
+          <b>aufgabe</b> was genau zu tun ist.<br>
+          <b>quellen</b> Dateien oder Links, mehrere getrennt mit „ | “. Links, die mit https:// beginnen, werden anklickbar. Ein Titel davor wird zur Beschriftung.<br>
+          <b>stunden</b> geplante Stunden. Ohne Angabe zählt die Zeit zwischen von und bis. Zeilen mit 0 Stunden sind Termine oder freie Tage und zählen nicht zum Fortschritt.<br>
+          <b>optional</b> ja für Blöcke, die wegfallen dürfen. Sie zählen erst, wenn du sie abhakst.<br>
+          <b>id</b> eigene Kennung pro Zeile. Damit bleiben deine Haken erhalten, wenn du den Plan später geändert neu importierst.<br>
+          <b>erledigt</b> ja setzt beim Import den Haken.</p>
+          <p>Exportieren schreibt genau dieses Format. So kannst du den Plan in einer Tabelle ändern und wieder importieren oder ihn weitergeben. In der Datei stehen dann auch deine Aufgabentexte.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
   <!-- Einrichten -->
   <section class="panel" id="panel-setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
     <div class="welcome" id="welcome" hidden>
       <h2>Willkommen</h2>
-      <p>Der Semester Tracker zeigt dir jede Woche deines Semesters. Du markierst, welche Vorlesungen und Übungen du verpasst hast, und hakst ab, was du nachgeholt hast. Dazu kommen die Serien pro Fach.</p>
+      <p>Der Semester Tracker zeigt dir jede Woche deines Semesters. Du markierst, welche Vorlesungen und Übungen du verpasst hast, und hakst ab, was du nachgeholt hast. Dazu kommen die Serien pro Fach und für die Prüfungsphase ein Lernplan im Reiter Lernphase.</p>
       <p>Starte mit einem Preset aus der Galerie oder leg deine Kurse selbst an. Alles wird in deinem Browser gespeichert, ein Konto brauchst du nicht. Wenn du Handy und Laptop synchron halten willst, steht unten unter Sync &amp; Daten, wie das geht.</p>
       <div class="row">
         <button class="btn primary" id="goto-presets" type="button">Preset auswählen</button>
@@ -578,6 +830,17 @@ a.btn.primary { color: var(--sheet); }
   </div>
 </div>
 
+<dialog class="reader" id="reader" aria-labelledby="reader-ttl">
+  <div class="reader-bar">
+    <button class="btn" id="reader-back" type="button" hidden>‹ Zurück</button>
+    <span class="reader-ttl" id="reader-ttl"></span>
+    <button class="btn ok" id="reader-done" type="button" hidden></button>
+    <button class="btn" id="reader-close" type="button" aria-label="Schliessen"><span class="wide">Schliessen </span>✕</button>
+  </div>
+  <div class="reader-msg" id="reader-msg" hidden></div>
+  <div class="reader-body" id="reader-body"></div>
+</dialog>
+
 <script>
 (function () {
   "use strict";
@@ -664,6 +927,9 @@ a.btn.primary { color: var(--sheet); }
   //   c:<kurs>     -> { start: Woche von Serie 1, count: Anzahl Serien | null, every: 1 = jede Woche, 2 = alle 2 Wochen }
   //   m:w<kw>_<termin> -> { s: "missed" | "done" | null }   (kw = Kalenderwoche des Semesterstarts + Wochenindex)
   //   s:<kurs>:<n> -> { s: "wip" | "done" | null }
+  //   lp           -> Lernplan: { note, base, repo: "name/repo" mit den Unterlagen, blocks: [{ id, d: "JJJJ-MM-TT", s, e, sl, f: Fach, k: Art, t: Aufgabe, q: [Quellen], h: Stunden, o: optional, x: Prüfung }], del }
+  //   l:<block>    -> { s: "done" | "skip" | null }
+  //   lf:<fach>    -> { links: [{ t, u }] }
   const LS_DATA = "semester-tracker:data", LS_TOKEN = "semester-tracker:token", LS_GIST = "semester-tracker:gist",
         LS_TAB = "semester-tracker:tab", LS_GAL = "semester-tracker:gallery", LS_SHARE = "semester-tracker:share", LS_FOLD = "semester-tracker:fold", LS_ADMIN = "semester-tracker:admin";
   const ls = {
@@ -699,9 +965,10 @@ a.btn.primary { color: var(--sheet); }
 
   // Abgeleiteter Zustand, wird vor jedem Zeichnen neu berechnet
   let SEM = null, START = null, NWEEKS = 14, BASE = 0, curWeek = 1, NDAYS = 5;
-  let C_ALL = [], C_ACT = [], CO = {}, EVENTS = [], EV = {};
+  let C_ALL = [], C_ACT = [], CO = {}, EVENTS = [], EV = {}, PLAN = null;
   function recompute() {
     const s = items.sem;
+    PLAN = readPlan(items.lp);
     SEM = s && typeof s === "object" && parseDate(s.start) ? s : null;
     C_ALL = Object.keys(items).filter(k => k.startsWith("k:") && items[k] && !items[k].del && typeof items[k].name === "string").map(k => {
       const x = items[k];
@@ -749,12 +1016,14 @@ a.btn.primary { color: var(--sheet); }
   const $ = (id) => document.getElementById(id);
   function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function button(cls, text, onClick) { const b = el("button", cls, text); b.type = "button"; b.onclick = onClick; return b; }
-  let tab = ["lec", "ser", "setup"].indexOf(ls.get(LS_TAB)) >= 0 ? ls.get(LS_TAB) : "lec";
+  let tab = ["lec", "ser", "plan", "setup"].indexOf(ls.get(LS_TAB)) >= 0 ? ls.get(LS_TAB) : "lec";
   let filterLec = "all";
   let fold = {}; try { fold = JSON.parse(ls.get(LS_FOLD) || "{}") || {}; } catch (e) { fold = {}; }
+  // "Plan verwalten" (pm) ist eingeklappt, solange es niemand aufklappt. Die anderen Karten sind zuerst offen.
+  const FOLDS = ["lec", "ser", "late", "pm"], isFolded = (k) => (k === "pm" ? fold[k] !== false : !!fold[k]);
   function applyFold() {
-    ["lec", "ser"].forEach(k => {
-      const f = !!fold[k], b = $("fold-" + k);
+    FOLDS.forEach(k => {
+      const f = isFolded(k), b = $("fold-" + k);
       $("card-" + k).classList.toggle("folded", f); b.textContent = f ? "Ausklappen" : "Einklappen"; b.setAttribute("aria-expanded", String(!f));
     });
   }
@@ -785,18 +1054,25 @@ a.btn.primary { color: var(--sheet); }
     const serDue = ser.filter(x => x.w <= curWeek && x.s !== "done");
     const serWip = ser.filter(x => x.s === "wip"), serDone = ser.filter(x => x.s === "done");
 
+    // Im Reiter Lernphase zeigt das Schriftfeld die Zahlen zum Lernplan
+    const pi = PLAN ? planInfo() : null;
     const st = $("stats"); st.replaceChildren();
-    [["open", open.length, "Vorlesungen offen"], ["open", serDue.length, "Serien offen"], ["wip", serWip.length, "in Bearbeitung"], ["done", doneL.length + serDone.length, "erledigt"]]
+    (tab === "plan" && pi ? planStats(pi)
+      : [["open", open.length, "Vorlesungen offen"], ["open", serDue.length, "Serien offen"], ["wip", serWip.length, "in Bearbeitung"], ["done", doneL.length + serDone.length, "erledigt"]])
       .forEach(([c, n, l]) => { const s = el("div", "stat " + c); s.append(el("b", null, String(n)), el("span", null, l)); st.append(s); });
     $("n-lec").textContent = open.length || "";
     $("n-ser").textContent = serDue.length || "";
+    $("n-plan").textContent = pi && pi.late.length ? pi.late.length : "";
     $("cnt-lec").textContent = open.length ? String(open.length) : "";
     $("cnt-ser").textContent = serDue.length ? String(serDue.length) : "";
-    $("jump-top").hidden = !(ready && tab === "lec");
+    $("jump-top").hidden = !((ready && tab === "lec") || (pi && tab === "plan"));
+    $("jump-top").textContent = tab === "plan" ? "↓ Zu heute" : "↓ Zur aktuellen Woche";
     applyFold();
 
     document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.tab === tab)));
     $("panel-lec").hidden = tab !== "lec"; $("panel-ser").hidden = tab !== "ser"; $("panel-setup").hidden = tab !== "setup";
+    $("panel-plan").hidden = tab !== "plan"; $("tab-plan").hidden = !!editing;
+    if (tab === "plan") renderPlan(pi);
     $("empty-lec").hidden = ready; $("main-lec").hidden = !ready;
     $("empty-ser").hidden = ready; $("main-ser").hidden = !ready;
     if (ready) { renderLecBacklog(open); renderWeeks(ser); renderSerBacklog(serDue); renderCourses(); }
@@ -1451,7 +1727,880 @@ a.btn.primary { color: var(--sheet); }
     updateShare();
     if (tab === "setup" && !galleryAsked) { galleryAsked = true; loadFixed(); loadGallery(false); }
   }
-  function setTab(t) { tab = t; ls.set(LS_TAB, tab); render(); }
+  function setTab(t) { if (t !== tab) { pMsg = null; pDelArm = false; } tab = t; ls.set(LS_TAB, tab); render(); }
+
+  // ================= Lernphase =================
+  // Ein Lernplan besteht aus Einträgen mit Datum. Lernblöcke (Stunden > 0) werden abgehakt, Prüfungen geben den Countdown, alles andere sind Termine.
+  // Der Plan gehört zu den eigenen Einträgen: Er steckt in keinem Preset und wird nur über den privaten Sync oder als Datei weitergegeben.
+  const DAYS7 = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+  const TODAY = ymd(todayMid);
+  const EXAM_RE = /^(prüfung|pruefung|exam|examen)$/i, FREE_RE = /^(frei|termin|pause|ferien)$/i;
+  const YES_RE = /^(ja|j|yes|y|true|1|x|✓|done|erledigt)$/i, SKIP_RE = /^(gestrichen|skip|ausgelassen)$/i;
+  const KINDS = ["Thema", "Serie", "Altklausur", "Wiederholung", "Zusammenfassung", "Vorlesung", "Puffer"];
+  const NO_SUBJ = "Ohne Fach";
+  const dow = (d) => DAYS7[(d.getDay() + 6) % 7];
+  const dayLabel = (s) => { const d = parseDate(s); return dow(d) + " " + fmt(d); };
+  const daysTo = (s) => Math.round((parseDate(s) - todayMid) / 864e5);
+  const hrs = (h) => String(Math.round(h * 100) / 100).replace(".", ",");
+  const strML = (v, n) => (typeof v === "string" ? v : "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, n);
+  const tmOk = (v) => { const m = /^(\d{1,2}):([0-5]\d)$/.exec(typeof v === "string" ? v.trim() : ""); return m && +m[1] < 24 ? pad(+m[1]) + ":" + m[2] : ""; };
+  const mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3);
+  const span = (s, e) => (s && e && mins(e) > mins(s) ? Math.round((mins(e) - mins(s)) / 60 * 100) / 100 : 0);
+  const safeUrl = (u) => { try { const x = new URL(u); return x.protocol === "https:" || x.protocol === "http:" ? x.href : ""; } catch (e) { return ""; } };
+  const repoOk = (v) => { const m = /^(?:https?:\/\/github\.com\/)?([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100}?)(?:\.git)?\/?$/.exec(str(v, 200)); return m ? m[1] + "/" + m[2] : ""; };
+  const isStudy = (b) => !b.x && b.h > 0;
+  const timeText = (b) => (b.s ? (b.e ? b.s + "–" + b.e : b.s) : b.sl);
+
+  // Prüft einen Eintrag aus Speicher, Sync oder Datei und gibt eine bereinigte Kopie zurück.
+  function cleanBlock(b, seen) {
+    if (!b || typeof b !== "object") return null;
+    const d = parseDate(b.d); if (!d) return null;
+    let id = str(b.id, 60) || newId("b"); while (seen.has(id)) id = newId("b"); seen.add(id);
+    const x = b.x ? 1 : 0, h = x ? 0 : clamp(Math.round((parseFloat(b.h) || 0) * 100) / 100, 0, 24);
+    return { id, d: ymd(d), s: tmOk(b.s), e: tmOk(b.e), sl: str(b.sl, 16), f: str(b.f, 40), k: str(b.k, 30), t: str(b.t, 2000),
+             q: (Array.isArray(b.q) ? b.q : []).slice(0, 30).map(v => str(v, 400)).filter(Boolean), h, o: b.o && h > 0 ? 1 : 0, x };
+  }
+  function readPlan(lp) {
+    if (!lp || typeof lp !== "object" || lp.del || !Array.isArray(lp.blocks)) return null;
+    const seen = new Set(), blocks = lp.blocks.slice(0, 1000).map(b => cleanBlock(b, seen)).filter(Boolean);
+    if (!blocks.length) return null;
+    blocks.forEach((b, i) => { b.i = i; });
+    blocks.sort((a, b) => a.d.localeCompare(b.d) || a.i - b.i);
+    const byDay = {}; blocks.forEach(b => { (byDay[b.d] = byDay[b.d] || []).push(b); });
+    return { note: strML(lp.note, 600), base: str(lp.base, 200), repo: repoOk(lp.repo), blocks, byDay, days: Object.keys(byDay).sort() };
+  }
+  const pState = (b) => { const x = items["l:" + b.id]; return x ? x.s : null; };
+  function savePlan(blocks, extra) {
+    const cur = items.lp && typeof items.lp === "object" && !items.lp.del ? items.lp : {};
+    setItem("lp", Object.assign({ note: strML(cur.note, 600), base: str(cur.base, 200), repo: repoOk(cur.repo) }, extra, {
+      blocks: blocks.map(b => ({ id: b.id, d: b.d, s: b.s, e: b.e, sl: b.sl, f: b.f, k: b.k, t: b.t, q: b.q, h: b.h, o: b.o, x: b.x })) }));
+  }
+  const subjLinks = (f) => {
+    const x = items["lf:" + f];
+    return (x && Array.isArray(x.links) ? x.links : []).slice(0, 12).map(l => (l && typeof l === "object" ? { t: str(l.t, 40), u: safeUrl(str(l.u, 500)) } : null)).filter(l => l && l.u && l.t);
+  };
+
+  // Zahlen zum Plan. Gestrichene Blöcke zählen nicht, optionale erst, wenn sie erledigt sind. Soll = Pflichtstunden aller Tage vor heute.
+  function planInfo() {
+    const o = { totalH: 0, doneH: 0, sollH: 0, lateH: 0, n: 0, nDone: 0, nSkip: 0, late: [], subj: {}, order: [], exams: [], next: null };
+    const S = (f) => o.subj[f] || (o.order.push(f), o.subj[f] = { f, totalH: 0, doneH: 0, sollH: 0, lateH: 0, n: 0, nDone: 0, exam: null, nextB: null });
+    PLAN.blocks.forEach(b => {
+      if (b.x) { o.exams.push(b); const s = S(b.f || NO_SUBJ); if (!s.exam || s.exam.d < TODAY) s.exam = b; return; }
+      if (!isStudy(b)) return;
+      const st = pState(b), s = S(b.f || NO_SUBJ);
+      if (st === "skip") { o.nSkip++; return; }
+      if (b.o && st !== "done") return;
+      o.n++; s.n++; o.totalH += b.h; s.totalH += b.h;
+      if (st === "done") { o.nDone++; s.nDone++; o.doneH += b.h; s.doneH += b.h; }
+      else if (!s.nextB && b.d >= TODAY) s.nextB = b;
+      if (b.d < TODAY && !b.o) {
+        o.sollH += b.h; s.sollH += b.h;
+        if (st !== "done") { o.late.push(b); o.lateH += b.h; s.lateH += b.h; }
+      }
+    });
+    o.next = o.exams.find(b => b.d >= TODAY) || null;
+    const rank = (s) => (!s.exam ? "2" : s.exam.d >= TODAY ? "1" + s.exam.d : "3" + s.exam.d);
+    o.order.sort((a, b) => rank(o.subj[a]).localeCompare(rank(o.subj[b])));
+    o.pct = o.totalH ? Math.round(o.doneH / o.totalH * 100) : 0;
+    return o;
+  }
+  function planStats(pi) {
+    const open = (PLAN.byDay[TODAY] || []).filter(b => isStudy(b) && !b.o && !pState(b)).length;
+    const nx = pi.next, dd = nx ? daysTo(nx.d) : 0;
+    return [["", nx ? String(dd) : "–", nx ? (dd === 1 ? "Tag bis " : "Tage bis ") + (nx.f || "Prüfung") : "keine Prüfung offen"],
+            ["wip", String(open), "heute offen"], ["open", String(pi.late.length), "Rückstand"], ["done", pi.pct + " %", "erledigt"]];
+  }
+
+  // ---- Zustand der Ansicht ----
+  const pOpen = new Map(), pwOpen = new Map();   // aufgeklappte Einträge und Wochen
+  let pFilter = "all", pEdit = null, pImp = null, pMsg = null, pDelArm = false, pLink = null;
+  function drawPlan() { renderPlan(PLAN ? planInfo() : null); }
+  function setState(b, s) { pMsg = null; setItem("l:" + b.id, { s }); }
+
+  function download(name, text, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  function copyText(text, node, label) {
+    const done = () => { node.textContent = "Pfad kopiert ✓"; node.classList.add("ok"); setTimeout(() => { node.textContent = label; node.classList.remove("ok"); }, 1600); };
+    const fallback = () => {
+      const t = el("textarea"); t.value = text; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+      document.body.append(t); t.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {} t.remove(); if (ok) done();
+    };
+    try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+  }
+  // Eine Quelle ist entweder ein Link (https://…, optional mit Titel davor oder als [Titel](Adresse)) oder der Pfad einer Datei.
+  function srcParts(q) {
+    let m = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(q);
+    if (!m) { const u = /https?:\/\/\S+/.exec(q); if (u) m = [q, q.replace(u[0], "").replace(/[\s:–-]+$/, "").trim(), u[0]]; }
+    if (m) { const url = safeUrl(m[2]); if (url) return { url, label: m[1] || new URL(url).hostname.replace(/^www\./, "") }; }
+    const clean = q.replace(/[\\/]+$/, "");
+    return { label: (clean.split(/[\\/]/).pop() || q) + (clean !== q ? "/" : "") };
+  }
+  const fullPath = (q) => (!PLAN.base || /^([~\\/]|[A-Za-z]:)/.test(q) ? q : PLAN.base.replace(/[\\/]*$/, "/") + q);
+  function linkChip(label, url) {
+    const a = el("a", "src", label + " ↗"); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = url; return a;
+  }
+  function srcList(b) {
+    const links = b.f ? subjLinks(b.f) : [];
+    if (!b.q.length && !links.length) return null;
+    const box = el("div", "srcs"); box.append(el("span", "lbl", "Material"));
+    b.q.forEach(v => {
+      const p = srcParts(v);
+      if (p.url) { box.append(linkChip(p.label, p.url)); return; }
+      const hit = findSrc(v);
+      if (hit) { box.append(hit.file ? fileChip(hit.file, p.label, hit.frag) : dirChip(hit.dir, p.label)); return; }
+      const full = fullPath(v), c = button("src", p.label, () => copyText(full, c, p.label));
+      c.title = full + " · Tippen kopiert den Pfad"; box.append(c);
+    });
+    links.forEach(l => box.append(linkChip(l.t, l.u)));
+    return box;
+  }
+
+  // ---- Ein Eintrag als Zeile. ctx sagt, in welcher Liste er steht (today, late, week). ----
+  function blockEl(b, ctx) {
+    if (pEdit && pEdit.id === b.id && pEdit.ctx === ctx) return planEditorEl();
+    const st = pState(b), study = isStudy(b), late = study && !b.o && !st && b.d < TODAY;
+    const key = ctx + ":" + b.id, open = pOpen.has(key) ? pOpen.get(key) : ctx === "today" && study && !st;
+    const row = el("div", "pb" + (b.x ? " exam" : study ? "" : " aside") + (study && st ? " " + st : late ? " late" : "") + (open ? " open" : ""));
+    const subj = b.x ? "Prüfung" + (b.f ? " " + b.f : "") : b.f || (study ? NO_SUBJ : "");
+    if (study) {
+      const c = button("pb-check", st === "done" ? "✓" : st === "skip" ? "–" : "", () => setState(b, st === "done" ? null : "done"));
+      c.setAttribute("aria-pressed", String(st === "done"));
+      c.title = st === "done" ? "Erledigt. Tippen nimmt den Haken weg." : "Als erledigt abhaken";
+      c.setAttribute("aria-label", subj + " " + dayLabel(b.d) + (timeText(b) ? " " + timeText(b) : "") + ": " + (st === "done" ? "erledigt" : st === "skip" ? "gestrichen" : "offen"));
+      row.append(c);
+    } else row.append(el("span", "pb-mark" + (b.x ? " x" : ""), b.x ? "P" : "·"));
+    const main = el("div", "pb-main");
+    const head = button("pb-head", null, () => { pOpen.set(key, !open); drawPlan(); });
+    head.setAttribute("aria-expanded", String(open));
+    const ttl = el("span", "pb-ttl"); ttl.append(el("span", "pb-subj", subj));
+    const sheets = sheetsOf(b);
+    const meta = [b.x ? "" : b.k, study ? hrs(b.h) + " h" : "", b.o ? "optional" : "", study && st === "skip" ? "gestrichen" : "", sheets.length ? "mit Blatt" : ""].filter(Boolean);
+    if (meta.length) ttl.append(el("span", "pb-kind", meta.join(" · ")));
+    head.append(el("span", "pb-time", ctx === "late" ? dayLabel(b.d) : timeText(b)), ttl, el("span", "pb-sum", b.t));
+    main.append(head);
+    if (open) {
+      const body = el("div", "pb-body");
+      if (study && b.t) body.append(el("p", "pb-task", b.t));
+      const src = srcList(b); if (src) body.append(src);
+      const acts = el("div", "row");
+      sheets.forEach((en, i) => { const c = button("btn primary", "Tagesblatt" + (sheets.length > 1 ? " " + (i + 1) : ""), () => openEntry(en, "", c, b.id)); c.title = en.path; acts.append(c); });
+      if (study) {
+        if (st === "done") acts.append(button("btn", "Doch nicht erledigt", () => setState(b, null)));
+        else if (st === "skip") acts.append(button("btn", "Wieder aufnehmen", () => setState(b, null)));
+        else {
+          const sk = button("btn", "Streichen", () => setState(b, "skip")); sk.title = "Bewusst auslassen. Der Block zählt dann nicht mehr zum Plan.";
+          acts.append(button("btn ok", "Erledigt ✓", () => setState(b, "done")), sk);
+        }
+      }
+      acts.append(button("linkbtn", "Bearbeiten", () => openBlockEditor(b, ctx)));
+      body.append(acts); main.append(body);
+    }
+    row.append(main);
+    return row;
+  }
+
+  function renderPlan(pi) {
+    const panel = $("panel-plan"), act = document.activeElement;
+    let keep = null;
+    if (act && act.id && /^p[el]-/.test(act.id) && panel.contains(act)) { keep = { id: act.id }; try { keep.a = act.selectionStart; keep.b = act.selectionEnd; } catch (e) {} }
+    const has = !!pi;
+    ensureFiles();
+    $("empty-plan").hidden = has || !!pEdit || !!pImp; $("main-plan").hidden = !has;
+    const top = $("plan-new"); top.replaceChildren();
+    if (pMsg) top.append(el("div", pMsg.bad ? "err" : "note", pMsg.text));
+    if (pImp) top.append(importEl());
+    if (pEdit && pEdit.ctx === "new") top.append(planEditorEl());
+    if (has) { renderToday(pi); renderLate(pi); renderStand(pi); renderPlanWeeks(pi); }
+    // Wird die Zeile des offenen Editors gerade nicht gezeichnet (Woche eingeklappt, Eintrag auf anderem Gerät geändert), wandert er nach oben
+    if (pEdit && !$("pe-d")) { pEdit.ctx = "new"; top.append(planEditorEl()); }
+    ["pm-meta", "pm-files", "plan-export", "plan-del"].forEach(id => { $(id).hidden = !has; });
+    $("plan-del").textContent = pDelArm ? "Wirklich löschen?" : "Plan löschen";
+    fillPlanMeta(false); filesUi();
+    let n = 0; panel.querySelectorAll(".mk").forEach(m => { if (!m.closest("[hidden]")) m.textContent = "ABCDEFGH"[n++] || ""; });
+    if (keep) { const e = $(keep.id); if (e) { e.focus(); try { if (keep.a != null) e.setSelectionRange(keep.a, keep.b); } catch (x) {} } }
+  }
+
+  function renderToday(pi) {
+    const list = PLAN.byDay[TODAY] || [], host = $("plan-today"); host.replaceChildren();
+    $("today-date").textContent = dayLabel(TODAY);
+    const cnt = list.filter(b => isStudy(b) && pState(b) !== "skip" && (!b.o || pState(b) === "done"));
+    const nd = cnt.filter(b => pState(b) === "done"), req = cnt.filter(b => !b.o);
+    const info = $("today-info"); info.replaceChildren();
+    if (req.length && req.every(b => pState(b) === "done")) info.append(el("span", "stamp", "Tagesziel erreicht"));
+    if (cnt.length) {
+      const sum = (a) => hrs(a.reduce((x, b) => x + b.h, 0));
+      info.append(el("span", "h-sub", nd.length + " / " + cnt.length + (cnt.length === 1 ? " Block" : " Blöcke") + " · " + sum(nd) + " / " + sum(cnt) + " h"));
+    }
+    const memo = $("plan-memo"); memo.replaceChildren(); memo.hidden = !PLAN.note;
+    if (PLAN.note) { memo.append(el("span", "lbl", "Merkzettel")); PLAN.note.split("\n").forEach(t => { if (t.trim()) memo.append(el("span", null, t.trim())); }); }
+    const first = PLAN.days[0], last = PLAN.days[PLAN.days.length - 1];
+    if (list.length) list.forEach(b => host.append(blockEl(b, "today")));
+    else if (TODAY < first) { const dd = daysTo(first); host.append(el("div", "empty", "Dein Plan beginnt am " + dayLabel(first) + ", " + (dd === 1 ? "morgen" : "in " + dd + " Tagen") + ".")); }
+    else if (TODAY > last) host.append(el("div", "empty", "Der Plan ist zu Ende. Du hast " + hrs(pi.doneH) + " von " + hrs(pi.totalH) + " geplanten Stunden erledigt."));
+    else host.append(el("div", "empty", "Heute steht nichts im Plan."));
+    const nd2 = PLAN.days.find(d => d > TODAY), nx = $("plan-next"); nx.replaceChildren(); nx.hidden = !nd2;
+    if (nd2) {
+      const parts = PLAN.byDay[nd2].map(b => [timeText(b), b.x ? "Prüfung " + b.f : b.f || b.k, isStudy(b) && b.k ? "(" + b.k + ")" : ""].filter(Boolean).join(" "));
+      nx.append(el("b", null, (daysTo(nd2) === 1 ? "Morgen" : "Als Nächstes") + ", " + dayLabel(nd2) + ": "), parts.join(" · ") + " ");
+      nx.append(button("linkbtn", "anzeigen", () => scrollToDay(nd2)));
+    }
+  }
+
+  function renderLate(pi) {
+    $("card-late").hidden = !pi.late.length;
+    $("cnt-late").textContent = pi.late.length ? pi.late.length + " · " + hrs(pi.lateH) + " h" : "";
+    const host = $("plan-late"); host.replaceChildren();
+    pi.late.forEach(b => host.append(blockEl(b, "late")));
+  }
+
+  function dayDot(d) {
+    const bl = PLAN.byDay[d] || [], ex = bl.find(b => b.x), st = bl.filter(b => isStudy(b) && pState(b) !== "skip"), req = st.filter(b => !b.o);
+    const nd = st.filter(b => pState(b) === "done").length, all = Math.max(req.length, nd);
+    let cls = "tl-d", tip = dayLabel(d);
+    if (ex) { cls += " x"; tip += ": Prüfung " + ex.f; }
+    else if (!all) cls += " off";
+    else {
+      tip += ": " + nd + " von " + all + (all === 1 ? " Block" : " Blöcken") + " erledigt";
+      if (req.every(b => pState(b) === "done")) cls += " d"; else if (nd) cls += " w"; else if (d < TODAY) cls += " m";
+    }
+    if (d === TODAY) cls += " today";
+    const b = button(cls, ex ? "P" : "", () => { if (bl.length) scrollToDay(d); });
+    b.title = tip; b.tabIndex = -1;
+    return b;
+  }
+  function renderStand(pi) {
+    const pill = $("stand-pill"); pill.replaceChildren();
+    if (pi.late.length) pill.append(el("span", "pill late", hrs(pi.lateH) + " h Rückstand"));
+    else if (pi.totalH && PLAN.days[0] < TODAY) pill.append(el("span", "stamp", "Im Plan"));
+    const bar = $("plan-bar"); bar.replaceChildren();
+    const fill = el("i", "d"); fill.style.width = (pi.totalH ? pi.doneH / pi.totalH * 100 : 0) + "%"; bar.append(fill);
+    if (pi.sollH && pi.totalH) { const u = el("u"); u.style.left = Math.min(100, pi.sollH / pi.totalH * 100) + "%"; u.title = "Soll bis heute"; bar.append(u); }
+    bar.hidden = !pi.totalH;
+    const nums = $("plan-nums"); nums.replaceChildren(); nums.hidden = !pi.totalH;
+    const a = el("span"); a.append(el("b", null, hrs(pi.doneH) + " von " + hrs(pi.totalH) + " h"), " erledigt · " + pi.pct + " %");
+    nums.append(a, el("span", null, pi.nDone + " von " + pi.n + " Blöcken"));
+    if (pi.sollH) nums.append(el("span", null, "Soll bis heute " + hrs(pi.sollH) + " h (Strich im Balken)"));
+    if (pi.nSkip) nums.append(el("span", null, pi.nSkip + " gestrichen"));
+
+    const tl = $("plan-tl"); tl.replaceChildren();
+    const lastDay = parseDate(PLAN.days[PLAN.days.length - 1]);
+    for (let w = mondayOf(parseDate(PLAN.days[0])), n = 0; w <= lastDay && n < 60; w.setDate(w.getDate() + 7), n++) {
+      const g = el("div", "tl-w"); g.append(el("span", "tl-l", pad(w.getDate()) + "." + pad(w.getMonth() + 1) + "."));
+      for (let i = 0; i < 7; i++) { const x = new Date(w); x.setDate(x.getDate() + i); g.append(dayDot(ymd(x))); }
+      tl.append(g);
+    }
+    const host = $("plan-subj"); host.replaceChildren();
+    pi.order.forEach(f => host.append(subjCard(pi.subj[f])));
+  }
+
+  function subjCard(s) {
+    const card = el("article", "course"), h = el("div", "course-h"), ex = s.exam;
+    h.append(el("h3", null, s.f));
+    h.append(el("span", "prog", ex ? "Prüfung " + dayLabel(ex.d) + (timeText(ex) ? " · " + timeText(ex) : "") : "kein Prüfungstermin"));
+    if (ex) {
+      const dd = daysTo(ex.d), c = el("div", "cd" + (dd < 0 ? "" : dd <= 2 ? " hot" : dd <= 7 ? " warm" : ""));
+      if (dd < 0) c.append(el("span", "stamp", "vorbei"));
+      else if (dd === 0) c.append(el("b", null, "heute"));
+      else c.append(el("b", null, String(dd)), el("span", null, dd === 1 ? "Tag" : "Tage"));
+      h.append(c);
+    }
+    card.append(h);
+    if (s.n) {
+      const bar = el("div", "bar"), fill = el("i", "d"); fill.style.width = (s.totalH ? s.doneH / s.totalH * 100 : 0) + "%"; bar.append(fill);
+      if (s.sollH && s.totalH) { const u = el("u"); u.style.left = Math.min(100, s.sollH / s.totalH * 100) + "%"; u.title = "Soll bis heute"; bar.append(u); }
+      card.append(bar);
+    }
+    const body = el("div", "subj-b");
+    if (s.n) {
+      const nums = el("div", "nums");
+      nums.append(el("span", null, hrs(s.doneH) + " / " + hrs(s.totalH) + " h"), el("span", null, s.nDone + " / " + s.n + " Blöcke"));
+      if (s.lateH) nums.append(el("span", "bad", hrs(s.lateH) + " h Rückstand"));
+      body.append(nums);
+      const nb = s.nextB;
+      if (nb) {
+        const b = button("nextb", null, () => scrollToDay(nb.d, nb.id));
+        b.append(el("span", "lbl", "Als Nächstes "), dayLabel(nb.d) + (nb.k ? " · " + nb.k : "") + (nb.t ? ": " + nb.t : ""));
+        b.title = "Zum Block springen"; body.append(b);
+      }
+    } else if (s.f !== NO_SUBJ) body.append(button("linkbtn", "+ Lernblock für dieses Fach", () => openBlockEditor(null, "new", "study", s.f)));
+    if (s.f !== NO_SUBJ) body.append(linkRow(s.f));
+    card.append(body);
+    return card;
+  }
+  // Links pro Fach, zum Beispiel zur Kursseite. Sie stehen auf der Karte und bei jedem aufgeklappten Block des Fachs.
+  function linkRow(f) {
+    const links = subjLinks(f), on = pLink && pLink.f === f, wrap = el("div", "stack"), box = el("div", "srcs");
+    links.forEach((l, i) => {
+      box.append(linkChip(l.t, l.u));
+      if (on) {
+        const x = button("src", "✕", () => { const n = links.slice(); n.splice(i, 1); setItem("lf:" + f, { links: n }); });
+        x.title = l.t + " entfernen"; x.setAttribute("aria-label", x.title); box.append(x);
+      }
+    });
+    if (!on) box.append(button("linkbtn", links.length ? "Links ändern" : "+ Link, z. B. zur Kursseite", () => { pLink = { f, t: "", u: "", err: "" }; drawPlan(); const e = $("pl-t"); if (e) e.focus(); }));
+    wrap.append(box);
+    if (on) {
+      const add = () => {
+        let u = pLink.u.trim(); if (u && !/^https?:\/\//i.test(u)) u = "https://" + u; u = safeUrl(u);
+        if (!u) { pLink.err = "Gib eine Adresse ein, zum Beispiel https://moodle.example.org/kurs."; drawPlan(); return; }
+        const t = str(pLink.t, 40) || new URL(u).hostname.replace(/^www\./, "");
+        pLink = { f, t: "", u: "", err: "" }; setItem("lf:" + f, { links: links.concat({ t, u }).slice(0, 12) });
+      };
+      const form = el("div", "row"), onKey = (e) => { if (e.key === "Enter") add(); };
+      const it = inp("pl-t", "text", pLink.t, v => { pLink.t = v; }, { maxLength: 40, placeholder: "Titel, z. B. Moodle" });
+      const iu = inp("pl-u", "url", pLink.u, v => { pLink.u = v; }, { maxLength: 500, placeholder: "https://…" });
+      it.setAttribute("aria-label", "Titel des Links"); iu.setAttribute("aria-label", "Adresse des Links"); it.onkeydown = iu.onkeydown = onKey;
+      form.append(it, iu, button("btn", "Hinzufügen", add), button("btn", "Fertig", () => { pLink = null; drawPlan(); }));
+      wrap.append(form);
+      if (pLink.err) wrap.append(el("div", "err", pLink.err));
+    }
+    return wrap;
+  }
+
+  function renderPlanWeeks(pi) {
+    if (pFilter !== "all" && !pi.subj[pFilter]) pFilter = "all";
+    const fb = $("filters-plan"); fb.replaceChildren();
+    if (pi.order.length > 1) {
+      const open = {}; let total = 0;
+      PLAN.blocks.forEach(b => { if (isStudy(b) && !pState(b) && !b.o) { const f = b.f || NO_SUBJ; open[f] = (open[f] || 0) + 1; total++; } });
+      const mk = (id, label, n) => { const b = button("filter", label, () => { pFilter = id; drawPlan(); }); b.setAttribute("aria-pressed", String(pFilter === id)); b.append(el("span", "n", String(n))); b.title = n + " offene Pflichtblöcke"; fb.append(b); };
+      mk("all", "Alle", total); pi.order.forEach(f => mk(f, f, open[f] || 0));
+    }
+    const match = (b) => pFilter === "all" || (b.f || NO_SUBJ) === pFilter && (b.x || isStudy(b));
+    const host = $("plan-weeks"); host.replaceChildren();
+    const weeks = new Map();
+    PLAN.days.forEach(d => { const k = ymd(mondayOf(parseDate(d))); if (!weeks.has(k)) weeks.set(k, []); weeks.get(k).push(d); });
+    const curK = ymd(mondayOf(todayMid));
+    weeks.forEach((days, k) => {
+      const all = []; days.forEach(d => PLAN.byDay[d].forEach(b => { if (match(b)) all.push(b); }));
+      if (!all.length) return;
+      const mon = parseDate(k), sun = new Date(mon); sun.setDate(sun.getDate() + 6);
+      const open = pwOpen.has(k) ? pwOpen.get(k) : ymd(sun) >= TODAY;
+      const w = el("article", "week" + (k === curK ? " current" : "")); w.id = "pw-" + k;
+      const h = el("div", "week-h");
+      h.append(el("h3", null, "KW " + isoWeek(mon)), el("span", "range mono", fmt(mon) + " – " + fmt(sun)));
+      if (k === curK) h.append(el("span", "badge", "Aktuell"));
+      all.filter(b => b.x).forEach(b => h.append(el("span", "pill late", "Prüfung " + b.f)));
+      const cnt = all.filter(b => isStudy(b) && pState(b) !== "skip" && (!b.o || pState(b) === "done")), nd = cnt.filter(b => pState(b) === "done").length;
+      const c = el("span", "count"); if (cnt.length) c.append(el("span", nd === cnt.length ? "d" : null, nd + " / " + cnt.length + " erledigt"));
+      const fbtn = button("btn", open ? "Einklappen" : "Ausklappen", () => { pwOpen.set(k, !open); drawPlan(); }); fbtn.setAttribute("aria-expanded", String(open));
+      h.append(c, fbtn); w.append(h);
+      if (open) {
+        const pd = el("div", "pdays");
+        days.forEach(d => {
+          const bl = PLAN.byDay[d].filter(match); if (!bl.length) return;
+          const isT = d === TODAY, date = parseDate(d), row = el("div", "pday" + (isT ? " today" : "")); row.id = "pd-" + d;
+          const lab = el("div", "day-l" + (isT ? " today" : "")); lab.append(el("span", null, dow(date)), el("span", "mono", date.getDate() + "."));
+          if (isT) lab.append(el("span", "now-tag", "heute"));
+          const list = el("div", "pblist"); bl.forEach(b => { const e = blockEl(b, "week"); e.id = "pb-" + b.id; list.append(e); });
+          row.append(lab, list); pd.append(row);
+        });
+        w.append(pd);
+      }
+      host.append(w);
+    });
+  }
+  function scrollToDay(d, id) {
+    const k = ymd(mondayOf(parseDate(d))); pwOpen.set(k, true); pFilter = "all";
+    if (id) pOpen.set("week:" + id, true);
+    drawPlan();
+    const t = (id && $("pb-" + id)) || $("pd-" + d) || $("pw-" + k); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function jumpToday() { if (PLAN) scrollToDay(PLAN.days.find(d => d >= TODAY) || PLAN.days[PLAN.days.length - 1]); }
+
+  // ---- Eintrag anlegen und bearbeiten ----
+  function openBlockEditor(b, ctx, typ, subj) {
+    pMsg = null; pImp = null; pDelArm = false;
+    const exam = typ === "exam";
+    pEdit = b ? { id: b.id, ctx, typ: b.x ? "exam" : b.h > 0 ? "study" : "note", d: b.d, s: b.s, e: b.e, sl: b.sl, f: b.f, k: b.x ? "" : b.k, t: b.t, q: b.q.join("\n"), h: b.h || "", o: !!b.o, auto: !b.h, err: "", del: false }
+              : { id: null, ctx: "new", typ: typ || "study", d: TODAY, s: exam ? "09:00" : typ === "note" ? "" : "08:00", e: exam ? "11:00" : typ === "note" ? "" : "12:00", sl: "", f: subj || "", k: "", t: "", q: "", h: 4, o: false, auto: true, err: "", del: false };
+    drawPlan();
+    const f = $(b ? "pe-t" : subj ? "pe-d" : "pe-f"); if (f) { f.focus(); f.scrollIntoView({ block: "center" }); }
+  }
+  function area(id, val, on, attrs) { const a = el("textarea", "inp"); a.id = id; Object.assign(a, attrs || {}); a.value = val; a.oninput = () => on(a.value); return a; }
+  function planEditorEl() {
+    const d = pEdit, study = d.typ === "study", box = el("div", "editor");
+    box.append(el("div", "sub-h", d.id ? "Eintrag bearbeiten" : "Neuer Eintrag"));
+    const autoH = () => { if (!d.auto || d.typ !== "study") return; const h = span(tmOk(d.s), tmOk(d.e)); if (h) { d.h = h; const f = $("pe-h"); if (f) f.value = h; } };
+    const g = el("div", "form-grid");
+    g.append(field("Was ist es", sel("pe-typ", [["study", "Lernblock"], ["exam", "Prüfung"], ["note", "Termin oder frei"]], d.typ, v => { d.typ = v; d.err = ""; drawPlan(); const e = $("pe-typ"); if (e) e.focus(); })),
+             field("Datum", inp("pe-d", "date", d.d, v => { d.d = v; })),
+             field("Von (optional)", inp("pe-s", "time", d.s, v => { d.s = v; autoH(); })),
+             field("Bis (optional)", inp("pe-e", "time", d.e, v => { d.e = v; autoH(); })));
+    const fi = inp("pe-f", "text", d.f, v => { d.f = v; }, { maxLength: 40, placeholder: d.typ === "note" ? "z. B. Frei" : "z. B. Analysis III" });
+    if (d.typ !== "note" && PLAN) {
+      const dl = el("datalist"); dl.id = "pe-subjects"; const seen = new Set();
+      PLAN.blocks.forEach(b => { if (b.f && (b.x || isStudy(b)) && !seen.has(b.f)) { seen.add(b.f); const o = el("option"); o.value = b.f; dl.append(o); } });
+      fi.setAttribute("list", dl.id); box.append(dl);
+    }
+    g.append(field(d.typ === "note" ? "Titel" : "Fach", fi));
+    if (study) {
+      const ki = inp("pe-k", "text", d.k, v => { d.k = v; }, { maxLength: 30, placeholder: "z. B. Altklausur" });
+      const dl = el("datalist"); dl.id = "pe-kinds"; KINDS.forEach(k => { const o = el("option"); o.value = k; dl.append(o); }); ki.setAttribute("list", dl.id); box.append(dl);
+      g.append(field("Art (optional)", ki),
+               field("Geplante Stunden", inp("pe-h", "number", d.h, v => { d.h = v; d.auto = false; }, { min: "0.25", max: "24", step: "0.25", inputMode: "decimal" })));
+    }
+    const ft = field(study ? "Was genau" : "Hinweis (optional)", area("pe-t", d.t, v => { d.t = v; }, { maxLength: 2000, rows: study ? 4 : 2, placeholder: study ? "z. B. Kapitel 3 lesen, dann Serie 5 Aufgabe 1 bis 3 selbst rechnen." : d.typ === "exam" ? "z. B. Raum und erlaubte Hilfsmittel" : "" }));
+    ft.classList.add("wide"); g.append(ft);
+    if (d.typ !== "note") {
+      const fq = field("Material: eine Datei oder ein Link pro Zeile (optional)", area("pe-q", d.q, v => { d.q = v; }, { rows: 2, spellcheck: false, placeholder: "Analysis 3/Serien/Serie_5.pdf\nMoodle https://…" }));
+      fq.classList.add("wide"); g.append(fq);
+    }
+    box.append(g);
+    if (study) {
+      const ol = el("label", "row"), cb = el("input", "check"); cb.type = "checkbox"; cb.id = "pe-o"; cb.checked = d.o; cb.onchange = () => { d.o = cb.checked; };
+      ol.append(cb, el("span", null, "Optional: zählt erst zum Plan, wenn ich ihn abhake")); box.append(ol);
+    }
+    if (d.err) box.append(el("div", "err", d.err));
+    const acts = el("div", "row");
+    acts.append(button("btn primary", "Speichern", saveBlock), button("btn", "Abbrechen", () => { pEdit = null; drawPlan(); }));
+    if (d.id) acts.append(button("btn danger", d.del ? "Wirklich löschen?" : "Eintrag löschen", () => {
+      if (!d.del) { d.del = true; drawPlan(); return; }
+      pEdit = null; savePlan(PLAN.blocks.filter(b => b.id !== d.id));
+    }));
+    box.append(acts);
+    return box;
+  }
+  function saveBlock() {
+    const d = pEdit, date = parseDate(d.d), typ = d.typ, s = tmOk(d.s), e = tmOk(d.e), f = str(d.f, 40);
+    const fail = (msg, id) => { d.err = msg; d.del = false; drawPlan(); const x = $(id); if (x) x.focus(); };
+    if (!date) return fail("Bitte ein Datum wählen.", "pe-d");
+    if (typ !== "note" && !f) return fail("Bitte ein Fach eingeben.", "pe-f");
+    let h = typ === "study" ? clamp(Math.round((parseFloat(String(d.h).replace(",", ".")) || 0) * 100) / 100, 0, 24) : 0;
+    if (typ === "study" && !h) h = span(s, e);
+    if (typ === "study" && !h) return fail("Trag die geplanten Stunden ein, sonst zählt der Block nicht zum Fortschritt.", "pe-h");
+    const nb = { id: d.id || newId("b"), d: ymd(date), s, e, sl: d.sl, f, k: typ === "exam" ? "Prüfung" : str(d.k, 30) || (typ === "note" ? f : ""), t: str(d.t, 2000),
+                 q: typ === "note" ? [] : d.q.split("\n").map(v => str(v, 400)).filter(Boolean).slice(0, 30), h, o: typ === "study" && d.o ? 1 : 0, x: typ === "exam" ? 1 : 0 };
+    const list = PLAN ? PLAN.blocks.slice() : [], old = d.id ? list.findIndex(b => b.id === d.id) : -1;
+    if (old >= 0 && list[old].d === nb.d && list[old].s === nb.s) list[old] = nb;
+    else {
+      if (old >= 0) list.splice(old, 1);
+      // Am neuen Tag einsortieren: vor dem ersten Eintrag, der später am Tag beginnt, sonst ans Ende des Tages
+      let at = list.findIndex(b => b.d > nb.d || (b.d === nb.d && nb.s && b.s && b.s > nb.s)); if (at < 0) at = list.length;
+      list.splice(at, 0, nb);
+    }
+    pEdit = null; pwOpen.set(ymd(mondayOf(date)), true); pFilter = "all";
+    savePlan(list);
+    const t = $("pb-" + nb.id) || $("pd-" + nb.d); if (t) t.scrollIntoView({ block: "center" });
+  }
+  function fillPlanMeta(force) {
+    const set = (id, v) => { const e = $(id); if (force || document.activeElement !== e) e.value = v; };
+    set("plan-note-in", PLAN ? PLAN.note : ""); set("plan-base", PLAN ? PLAN.base : ""); set("plan-repo", PLAN ? PLAN.repo : "");
+  }
+  function savePlanMeta() {
+    if (!PLAN) return;
+    const raw = $("plan-repo").value.trim(), repo = repoOk(raw);
+    fNote = raw && !repo ? "Schreib das Repo als name/repo, zum Beispiel dein-name/unterlagen." : "";
+    savePlan(PLAN.blocks, { note: strML($("plan-note-in").value, 600), base: str($("plan-base").value, 200), repo: raw && !repo ? PLAN.repo : repo });
+  }
+
+  // ---- CSV: eine Zeile pro Eintrag. Export und Import benutzen dieselben Spalten. ----
+  const CSV_HEAD = ["id", "datum", "wochentag", "slot", "von", "bis", "fach", "art", "aufgabe", "quellen", "stunden", "optional", "erledigt"];
+  const CSV_COLS = { id: ["id"], d: ["datum", "date"], sl: ["slot"], s: ["von", "start", "beginn", "from"], e: ["bis", "ende", "end", "to"], f: ["fach", "subject", "kurs", "course"],
+    k: ["art", "typ", "type", "kind"], t: ["aufgabe", "task", "beschreibung", "inhalt", "was"], q: ["quellen", "dateien", "links", "material", "sources", "files"],
+    h: ["stunden", "hours", "dauer", "h"], o: ["optional"], st: ["erledigt", "done", "status"] };
+  function parseCsv(text) {
+    text = text.replace(/^﻿/, "");
+    const first = text.split(/\r?\n/, 1)[0], cnt = (c) => first.split(c).length;
+    const delim = cnt(";") > cnt(",") && cnt(";") >= cnt("\t") ? ";" : cnt("\t") > cnt(",") ? "\t" : ",";
+    const rows = []; let row = [], cur = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c !== '"') cur += c; else if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+      else if (c === '"' && cur === "") q = true;
+      else if (c === delim) { row.push(cur); cur = ""; }
+      else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cur); cur = ""; rows.push(row); row = []; }
+      else cur += c;
+    }
+    if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+    return rows.filter(r => r.some(v => v.trim() !== ""));
+  }
+  function csvDate(v) {
+    let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v); if (m) return parseDate(m[1] + "-" + pad(+m[2]) + "-" + pad(+m[3]));
+    m = /^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/.exec(v); if (m) return parseDate((m[3].length === 2 ? "20" + m[3] : m[3]) + "-" + pad(+m[2]) + "-" + pad(+m[1]));
+    return null;
+  }
+  // Liest eine CSV-Datei. Wirft Error("datum"), wenn die Pflichtspalte fehlt, und Error("leer"), wenn keine Zeile brauchbar ist.
+  function csvToPlan(text) {
+    const rows = parseCsv(text), head = (rows[0] || []).map(h => norm(h).replace(/[^a-z0-9]/g, "")), col = {};
+    Object.keys(CSV_COLS).forEach(k => { col[k] = head.findIndex(h => CSV_COLS[k].indexOf(h) >= 0); });
+    if (col.d < 0) throw new Error("datum");
+    const get = (r, k) => (col[k] >= 0 && r[col[k]] != null ? String(r[col[k]]).trim() : "");
+    const raw = [], states = {}, ids = new Set(); let bad = 0;
+    rows.slice(1, 1001).forEach(r => {
+      const d = csvDate(get(r, "d")); if (!d) { bad++; return; }
+      const k = get(r, "k"), sl = get(r, "sl"), f = get(r, "f"), x = EXAM_RE.test(k) || EXAM_RE.test(sl) ? 1 : 0, s = tmOk(get(r, "s")), e = tmOk(get(r, "e"));
+      const hv = get(r, "h").replace(",", "."), h = x ? 0 : hv !== "" ? parseFloat(hv) || 0 : FREE_RE.test(k) || FREE_RE.test(f) ? 0 : span(s, e);
+      const base = str(get(r, "id"), 56) || ymd(d) + "-" + (sl || s || "b"); let id = base, n = 2; while (ids.has(id)) id = base + "-" + n++; ids.add(id);
+      const st = get(r, "st"); if (YES_RE.test(st)) states[id] = "done"; else if (SKIP_RE.test(st)) states[id] = "skip";
+      raw.push({ id, d: ymd(d), s, e, sl, f, k, t: get(r, "t"), q: get(r, "q").split(/\s+\|\s+|\n/), h, o: YES_RE.test(get(r, "o")) ? 1 : 0, x });
+    });
+    const seen = new Set(), blocks = raw.map(b => cleanBlock(b, seen)).filter(Boolean);
+    if (!blocks.length) throw new Error("leer");
+    return { blocks, states, bad };
+  }
+  function planCsv() {
+    const esc = (v) => { v = String(v == null ? "" : v); return /[",;\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const lines = [CSV_HEAD.join(",")];
+    PLAN.blocks.forEach(b => {
+      const st = pState(b);
+      lines.push([b.id, b.d, dow(parseDate(b.d)), b.sl, b.s, b.e, b.f, b.x ? "Prüfung" : b.k, b.t, b.q.join(" | "), b.h, b.o ? "ja" : "nein", isStudy(b) && st === "done" ? "ja" : isStudy(b) && st === "skip" ? "gestrichen" : ""].map(esc).join(","));
+    });
+    return "﻿" + lines.join("\n") + "\n";
+  }
+  function templateCsv() {
+    const d0 = mondayOf(todayMid); d0.setDate(d0.getDate() + 7);
+    const day = (n) => { const x = new Date(d0); x.setDate(x.getDate() + n); return ymd(x); };
+    return "﻿" + ["datum,von,bis,fach,art,aufgabe,quellen,stunden,optional",
+      day(0) + ',08:00,12:00,Analysis III,Thema,"Fourier-Reihen: Skript Kapitel 2 lesen, dann Serie 5 Aufgabe 1 bis 3 selbst rechnen.",Analysis 3/Serien/Serie_5.pdf | Kursseite https://example.org/analysis,4,nein',
+      day(0) + ",13:00,17:00,Mechanik III,Altklausur,Prüfung vom Sommer 2025 unter Zeit rechnen und danach korrigieren.,Mechanik 3/Altklausuren/Sommer_2025.pdf | Mechanik 3/Altklausuren/Sommer_2025_Loesung.pdf,4,nein",
+      day(0) + ",17:15,19:00,Mechanik III,Wiederholung,Fehlerliste durchgehen.,,1.75,ja",
+      day(5) + ",,,Frei,Frei,Wochenende frei.,,0,",
+      day(11) + ",09:00,11:00,Analysis III,Prüfung,Hilfsmittel: 20 Seiten Zusammenfassung.,,,"].join("\n") + "\n";
+  }
+  async function readPlanFile(file) {
+    pMsg = null; pImp = null; pEdit = null; pDelArm = false;
+    try {
+      if (file.size > 3e6) throw new Error("gross");
+      const r = csvToPlan(await file.text()), b = r.blocks, days = b.map(x => x.d).sort();
+      const nEx = b.filter(x => x.x).length, hours = b.reduce((a, x) => a + (isStudy(x) && !x.o ? x.h : 0), 0);
+      pImp = Object.assign(r, { text: "„" + str(file.name, 80) + "“ enthält " + b.length + (b.length === 1 ? " Eintrag" : " Einträge") + " vom " + dayLabel(days[0]) + " bis " + dayLabel(days[days.length - 1])
+        + ": " + hrs(hours) + " Pflichtstunden und " + nEx + (nEx === 1 ? " Prüfung" : " Prüfungen") + "." + (r.bad ? " " + r.bad + (r.bad === 1 ? " Zeile" : " Zeilen") + " ohne gültiges Datum übersprungen." : "") });
+    } catch (e) {
+      pMsg = { bad: true, text: e.message === "datum" ? "In der Datei fehlt die Spalte „datum“. Die erste Zeile muss die Spaltennamen enthalten, siehe Vorlage."
+        : e.message === "gross" ? "Die Datei ist zu gross für einen Lernplan." : "In der Datei steht kein Eintrag mit gültigem Datum. Erwartet wird eine CSV-Datei wie in der Vorlage." };
+    }
+    drawPlan(); $("plan-new").scrollIntoView({ block: "center" });
+  }
+  function importEl() {
+    const box = el("div", "editor");
+    box.append(el("div", "sub-h", "Plan importieren"), el("p", "hint", pImp.text));
+    const acts = el("div", "row");
+    acts.append(button("btn primary", PLAN ? "Bisherigen Plan ersetzen" : "Plan übernehmen", () => {
+      const m = pImp, t = stamp(); pImp = null;
+      Object.keys(m.states).forEach(id => { items["l:" + id] = { s: m.states[id], at: t }; });
+      pOpen.clear(); pwOpen.clear(); pFilter = "all"; pMsg = { text: "Plan mit " + m.blocks.length + " Einträgen übernommen." };
+      savePlan(m.blocks);
+    }), button("btn", "Abbrechen", () => { pImp = null; drawPlan(); }));
+    box.append(acts);
+    if (PLAN) box.append(el("p", "hint", "Ersetzen tauscht alle Einträge aus. Deine Haken bleiben bei Einträgen mit derselben id erhalten, Merkzettel und Links pro Fach auch."));
+    return box;
+  }
+  function deletePlan() {
+    if (!PLAN) return;
+    if (!pDelArm) { pDelArm = true; drawPlan(); return; }
+    const t = stamp(); PLAN.blocks.forEach(b => { if (pState(b)) items["l:" + b.id] = { s: null, at: t }; });
+    pDelArm = false; pEdit = null; pImp = null; pOpen.clear(); pwOpen.clear(); pMsg = { text: "Der Plan ist gelöscht." };
+    setItem("lp", { del: true });
+  }
+
+  // ================= Unterlagen aus einem privaten Repo =================
+  // Wer Skripte und alte Prüfungen in einem privaten GitHub-Repo hat, öffnet sie mit einem Tipp. Die Seite holt sie mit einem Token, der nur in diesem Browser liegt.
+  // In diesem öffentlichen Repo steht davon nichts. HTML aus dem privaten Repo läuft nur abgeschottet in einem Rahmen und kommt nicht an die Daten des Trackers.
+  const LS_FILES = "semester-tracker:files", LS_TREE = "semester-tracker:tree", FCACHE = "semester-tracker-files", FURL = "./unterlagen-cache/";
+  const SHEET_DIRS = ["tagesblaetter", "tagesblätter", "tagesblatter"];
+  const FKIND = { pdf: "pdf", html: "html", htm: "html", png: "img", jpg: "img", jpeg: "img", gif: "img", webp: "img", svg: "img", md: "text", txt: "text", tex: "text", csv: "text", json: "text", py: "text", m: "text" };
+  const FMIME = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml" };
+  let filesToken = ls.get(LS_FILES) || "", fNote = "";
+  const fTok = () => filesToken || token;
+  const fKey = (p) => String(p).normalize("NFC").toLowerCase().replace(/\\/g, "/").replace(/\/{2,}/g, "/").replace(/^(\.\/)+|^\/+|\/+$/g, "");
+  const fExt = (p) => { const m = /\.([A-Za-z0-9]{1,6})$/.exec(p); return m ? m[1].toLowerCase() : ""; };
+  const fName = (p) => p.split("/").pop();
+  const fKind = (en) => FKIND[fExt(en.path)] || "file";
+  const okFrag = (f) => (/^#[\w=&.,%-]{1,80}$/.test(f) ? f : "");
+  const httpErr = (r) => Object.assign(new Error("http"), { status: r.status });
+  const blankFx = (repo, tok) => ({ repo, tok, state: !repo ? "off" : !tok ? "need" : "load", err: "", at: 0, tried: 0, busy: false, n: 0, files: new Map(), dirs: new Map(), sheets: null, sheetsFor: null, stats: null, statsFor: null });
+  // Dateiliste des Repos. state: off (kein Repo), need (kein Token), load, ok, err
+  let fx = blankFx("", "");
+
+  function setListing(list, at) {
+    fx.files = new Map(); fx.dirs = new Map(); fx.sheetsFor = null; fx.statsFor = null; fx.n = 0; fx.at = at;
+    list.forEach(row => {
+      if (!Array.isArray(row) || typeof row[0] !== "string" || !/^[0-9a-f]{40,64}$/.test(row[1])) return;
+      const en = { path: row[0], sha: row[1], size: +row[2] || 0 }, k = fKey(en.path);
+      fx.files.set(k, en); fx.n++;
+      // jeder übergeordnete Ordner kennt seine Dateien
+      for (let i = k.lastIndexOf("/"); i > 0; i = k.lastIndexOf("/", i - 1)) { const d = k.slice(0, i); if (!fx.dirs.has(d)) fx.dirs.set(d, []); fx.dirs.get(d).push(en); }
+    });
+  }
+  function filesErr(st, listing) {
+    return st === 401 ? "Der Token ist ungültig oder abgelaufen. Erstell einen neuen und verbinde neu."
+      : st === 409 ? "Das Repo ist noch leer."
+      : (st === 404 || st === 403) && listing ? "Das Repo wurde nicht gefunden, oder der Token darf es nicht lesen. " + (filesToken ? "Prüf den Namen und ob der Token für dieses Repo gilt." : "Dafür brauchst du einen eigenen Token, siehe „So richtest du es ein“.")
+      : st === 404 || st === 403 ? "Die Datei liess sich nicht laden. Lad unter Plan verwalten die Dateiliste neu."
+      : st ? "GitHub antwortet gerade nicht (Fehler " + st + "). Versuch es später nochmal."
+      : "Keine Verbindung zu GitHub. Bist du online?";
+  }
+  // Gleicht Repo und Token mit dem Plan ab und lädt die Dateiliste, wenn sie fehlt oder älter als zehn Minuten ist.
+  function ensureFiles(force) {
+    const repo = PLAN ? PLAN.repo : "", tok = repo ? fTok() : "";
+    if (repo !== fx.repo || tok !== fx.tok) {
+      fx = blankFx(repo, tok); force = true;
+      if (repo && tok) { try { const c = JSON.parse(ls.get(LS_TREE) || "null"); if (c && c.repo === repo && Array.isArray(c.list)) { setListing(c.list, +c.at || 0); fx.state = "ok"; } } catch (e) {} }
+    }
+    if (fx.state === "off" || fx.state === "need" || fx.busy || (!force && Date.now() - fx.tried < 6e5)) return;
+    loadListing();
+  }
+  async function loadListing() {
+    const me = fx; me.busy = true; me.tried = Date.now();
+    try {
+      const r = await fetch(GH + "/repos/" + me.repo + "/git/trees/HEAD?recursive=1", { headers: { Authorization: "Bearer " + me.tok, Accept: "application/vnd.github+json" }, cache: "no-store" });
+      if (!r.ok) throw httpErr(r);
+      const j = await r.json(), list = (Array.isArray(j.tree) ? j.tree : []).filter(t => t && t.type === "blob").map(t => [t.path, t.sha, +t.size || 0]);
+      if (me !== fx) return;
+      setListing(list, Date.now()); me.state = "ok"; me.err = j.truncated ? "Das Repo hat zu viele Dateien, die Liste ist unvollständig." : "";
+      ls.set(LS_TREE, JSON.stringify({ repo: me.repo, at: me.at, list }));
+      const keep = new Set(list.map(x => x[1]));
+      try { caches.open(FCACHE).then(c => c.keys().then(ks => ks.forEach(k => { if (!keep.has(k.url.split("/").pop())) c.delete(k); }))).catch(() => {}); } catch (e) {}
+    } catch (e) {
+      if (me !== fx) return;
+      me.err = filesErr(e.status, true);
+      if ([401, 403, 404, 409].indexOf(e.status) >= 0 || me.state !== "ok") me.state = "err";   // ohne Netz oder bei einer Störung bleibt die gemerkte Liste benutzbar
+    }
+    me.busy = false;
+    if (tab === "plan") drawPlan(); else filesUi();
+  }
+
+  // Tagesblatt: eine Datei im Ordner „Tagesblaetter“, deren Name mit der id des Eintrags beginnt. Bei mehreren passenden ids gewinnt die längste.
+  function sheetsOf(b) {
+    if (fx.state !== "ok") return [];
+    if (fx.sheetsFor !== PLAN) {
+      fx.sheetsFor = PLAN; fx.sheets = new Map();
+      const ids = PLAN.blocks.map(x => [x.id.normalize("NFC").toLowerCase(), x.id]).sort((a, c) => c[0].length - a[0].length);
+      SHEET_DIRS.forEach(d => (fx.dirs.get(d) || []).forEach(en => {
+        const n = fKey(fName(en.path)), hit = ids.find(x => n.indexOf(x[0]) === 0 && !/[a-z0-9]/.test(n.charAt(x[0].length)));
+        if (hit) { if (!fx.sheets.has(hit[1])) fx.sheets.set(hit[1], []); fx.sheets.get(hit[1]).push(en); }
+      }));
+      fx.sheets.forEach(l => l.sort((a, c) => (fKind(a) === "html" ? 0 : 1) - (fKind(c) === "html" ? 0 : 1) || a.path.localeCompare(c.path)));
+    }
+    return fx.sheets.get(b.id) || [];
+  }
+  // Sucht eine Quelle aus dem Plan im Repo. Ergebnis: { file, frag }, { dir } oder null.
+  function findSrc(v) {
+    if (fx.state !== "ok") return null;
+    const base = PLAN.base ? fKey(PLAN.base) : "";
+    const look = (t) => { let k = fKey(t); if (base && k.indexOf(base + "/") === 0) k = k.slice(base.length + 1); const f = fx.files.get(k); return f ? { file: f, frag: "" } : fx.dirs.has(k) ? { dir: k } : null; };
+    const p = v.trim(); let hit = look(p);
+    if (!hit) { const i = p.lastIndexOf("#"); if (i > 0) { hit = look(p.slice(0, i)); if (hit && hit.file) hit.frag = okFrag(p.slice(i)); } }
+    // „Serie_5.pdf (mit Lösung)“: der Teil bis zur Dateiendung zählt
+    if (!hit) { const re = /\.[A-Za-z0-9]{2,5}(?=\s)/g; let m; while (!hit && (m = re.exec(p))) { hit = look(p.slice(0, m.index + m[0].length)); if (hit && !hit.file) hit = null; } }
+    return hit;
+  }
+  // Löst einen Verweis aus einem Blatt auf, vom Ordner des Blatts aus gesehen.
+  function findRel(from, href) {
+    let frag = ""; const i = href.indexOf("#"); if (i >= 0) { frag = okFrag(href.slice(i)); href = href.slice(0, i); }
+    href = href.split("?")[0]; try { href = decodeURIComponent(href); } catch (e) {}
+    const parts = href.charAt(0) === "/" ? [] : from.split("/").slice(0, -1);
+    href.split("/").forEach(s => { if (s === "..") parts.pop(); else if (s && s !== ".") parts.push(s); });
+    const k = fKey(parts.join("/")), f = fx.files.get(k);
+    return f ? { file: f, frag } : fx.dirs.has(k) ? { dir: k } : null;
+  }
+  function srcStats() {
+    if (fx.statsFor !== PLAN) {
+      const all = new Set(), miss = [];
+      PLAN.blocks.forEach(b => b.q.forEach(v => { if (srcParts(v).url || all.has(v)) return; all.add(v); if (!findSrc(v)) miss.push(v); }));
+      fx.statsFor = PLAN; fx.stats = { all: all.size, miss, sheets: PLAN.blocks.filter(b => sheetsOf(b).length).length };
+    }
+    return fx.stats;
+  }
+
+  // ---- Laden: zuerst aus dem Speicher dieses Geräts, sonst von GitHub. Schlüssel ist die Prüfsumme, eine geänderte Datei wird also neu geholt. ----
+  const fMem = new Map(), fView = new Map(), fWait = new Map();
+  function fetchBlob(en, onProg) {
+    if (fMem.has(en.sha)) return Promise.resolve(fMem.get(en.sha));
+    if (fWait.has(en.sha)) return fWait.get(en.sha);
+    const job = (async () => {
+      const ext = fExt(en.path), kind = FKIND[ext];
+      let blob = null, cache = null;
+      try { cache = await caches.open(FCACHE); const hit = await cache.match(FURL + en.sha); if (hit) blob = await hit.blob(); } catch (e) {}
+      if (!blob) {
+        const r = await fetch(GH + "/repos/" + fx.repo + "/git/blobs/" + en.sha, { headers: { Authorization: "Bearer " + fx.tok, Accept: "application/vnd.github.raw+json" } });
+        if (!r.ok) throw httpErr(r);
+        if (onProg && en.size > 4e5 && r.body && r.body.getReader) {
+          const rd = r.body.getReader(), parts = []; let got = 0;
+          for (;;) { const x = await rd.read(); if (x.done) break; parts.push(x.value); got += x.value.length; onProg(Math.min(99, Math.round(got / en.size * 100))); }
+          blob = new Blob(parts);
+        } else blob = await r.blob();
+        if (cache) { try { cache.put(FURL + en.sha, new Response(blob)).catch(() => {}); } catch (e) {} }
+      }
+      // HTML aus dem Repo bekommt nie den Typ text/html, damit es nirgends als Seite dieser Adresse laufen kann
+      blob = blob.slice(0, blob.size, FMIME[ext] || (kind === "html" || kind === "text" ? "text/plain;charset=utf-8" : "application/octet-stream"));
+      fMem.set(en.sha, blob); return blob;
+    })();
+    fWait.set(en.sha, job); const end = () => fWait.delete(en.sha); job.then(end, end);
+    return job;
+  }
+  // Zeigt den Fortschritt auf dem angetippten Knopf, im Leser in dessen Meldezeile.
+  async function loadEntry(en, node) {
+    if (fMem.has(en.sha)) return fMem.get(en.sha);
+    const name = fName(en.path), label = node ? node.textContent : "";
+    const say = (t) => { if (node) node.textContent = label + " · " + t; else if (rdr) readerMsg(name + " · " + t); };
+    if (node) { node.classList.add("busy"); node.classList.remove("bad"); }
+    say("lädt");
+    try { const blob = await fetchBlob(en, pct => say(pct + " %")); if (!node && rdr) readerMsg(""); return blob; }
+    finally { if (node) { node.classList.remove("busy"); node.textContent = label; } }
+  }
+  function fileNote(node, text, bad) {
+    if (rdr) { readerMsg(text, bad); return; }
+    const host = node && node.isConnected ? node.closest(".srcs, .row") : null;
+    if (!host) { pMsg = { bad, text }; drawPlan(); return; }
+    if (host.nextElementSibling && host.nextElementSibling.classList.contains("fnote")) host.nextElementSibling.remove();
+    host.after(el("div", (bad ? "err" : "note") + " fnote", text));
+    if (bad) node.classList.add("bad");
+  }
+  const touchy = () => { try { return matchMedia("(pointer: coarse)").matches; } catch (e) { return false; } };
+  const escH = (t) => t.replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+  const rawUrl = (en) => { const k = en.sha + "!"; if (!fView.has(k)) fView.set(k, URL.createObjectURL(fMem.get(en.sha))); return fView.get(k); };
+  // Adresse, unter der ein geladenes PDF aufgeht. Am Rechner steckt es in einer kleinen Hülle, damit der Tab den Dateinamen trägt.
+  // Auf Touch-Geräten geht es direkt auf, weil PDFs dort in einem Rahmen nicht blättern.
+  function viewUrl(en, frag) {
+    const key = en.sha + frag; if (fView.has(key)) return fView.get(key);
+    const raw = rawUrl(en) + frag, name = escH(fName(en.path));
+    const u = touchy() ? raw : URL.createObjectURL(new Blob(['<!doctype html><html lang="de"><head><meta charset="utf-8"><title>' + name + '</title>'
+      + '<style>html,body{height:100%;margin:0;background:#525659}iframe{display:block;width:100%;height:100%;border:0}</style></head><body><iframe src="' + escH(raw) + '" title="' + name + '"></iframe></body></html>'], { type: "text/html" }));
+    fView.set(key, u); return u;
+  }
+  // Öffnet eine Datei aus dem Repo: PDFs in einem neuen Tab, Blätter, Texte und Bilder im Leser, alles andere als Download.
+  async function openEntry(en, frag, node, blockId) {
+    const kind = fKind(en), name = fName(en.path), tabbed = kind === "pdf" && navigator.pdfViewerEnabled !== false;
+    if (kind === "html" || kind === "text" || kind === "img") { openReader({ en, block: blockId || "" }); return; }
+    if (node && node.classList.contains("busy")) return;
+    let win = null;
+    if (tabbed) {
+      if (fMem.has(en.sha)) { const w = window.open(viewUrl(en, frag), "_blank"); if (w) { try { w.opener = null; } catch (e) {} } else download(name, fMem.get(en.sha), "application/pdf"); return; }
+      // Der Tab muss sofort beim Tippen aufgehen, sonst hält ihn der Browser für ein Pop-up. Die Datei kommt nach dem Laden hinein.
+      win = window.open("", "_blank");
+      if (win) { try { win.opener = null; win.document.title = name; win.document.body.textContent = "Lädt " + name + " …"; } catch (e) {} }
+    }
+    try {
+      const blob = await loadEntry(en, node);
+      if (!tabbed) download(name, blob, blob.type);
+      else if (win) { if (!win.closed) win.location.replace(viewUrl(en, frag)); }
+      else if (rdr) readerMsg(name + " ist geladen.", false, ["Öffnen ↗", () => { readerMsg(""); openEntry(en, frag, null, ""); }]);
+      else fileNote(node, name + " ist geladen. Tipp nochmal, dann geht die Datei auf.", false);
+    } catch (e) {
+      if (win) { try { win.close(); } catch (x) {} }
+      fileNote(node, filesErr(e.status, false), true);
+    }
+  }
+  function fileChip(en, label, frag, cls) {
+    const c = button("src file" + (cls || ""), label, () => openEntry(en, frag, c, ""));
+    c.title = en.path + " · öffnet die Datei aus deinem Repo"; return c;
+  }
+  function dirChip(dir, label) {
+    const c = button("src file", label, () => openReader({ dir, label }));
+    c.title = "Zeigt die Dateien dieses Ordners aus deinem Repo"; return c;
+  }
+
+  // ---- Leser: zeigt Tagesblätter, Texte, Bilder und Ordner über der Seite. Ein Blatt läuft in einem abgeschotteten Rahmen. ----
+  let rdr = null;   // { stack: [{ en, block } | { dir, label } | { text, label }], focus, seq, frame }
+  // Dieses kleine Skript kommt in jedes Blatt: Es meldet angetippte Verweise an die Seite, weil der Rahmen selbst nirgends hin darf.
+  const BRIDGE = '<meta name="referrer" content="no-referrer"><scr' + 'ipt>(function(){document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;'
+    + 'var h=a.getAttribute("href")||"";e.preventDefault();if(h.charAt(0)==="#"){var id=h.slice(1);try{id=decodeURIComponent(id)}catch(x){}var t=id?document.getElementById(id)||document.getElementsByName(id)[0]:document.documentElement;'
+    + 'if(t)t.scrollIntoView();return}parent.postMessage({stOpen:h},"*")},true);document.addEventListener("keydown",function(e){if(e.key==="Escape")parent.postMessage({stClose:1},"*")})})();</scr' + 'ipt>';
+  function withBridge(html) {
+    const m = /<head(\s[^>]*)?>/i.exec(html) || /<html(\s[^>]*)?>/i.exec(html) || /^\s*<!doctype[^>]*>/i.exec(html), at = m ? m.index + m[0].length : 0;
+    return html.slice(0, at) + BRIDGE + html.slice(at);
+  }
+  function readerMsg(text, bad, act) {
+    const m = $("reader-msg"); m.hidden = !text; m.className = "reader-msg" + (bad ? " bad" : ""); m.replaceChildren();
+    if (text) m.append(el("span", null, text)); if (text && act) m.append(button("btn primary", act[0], act[1]));
+  }
+  const readerTop = () => rdr.stack[rdr.stack.length - 1];
+  const readerBlock = () => { const it = readerTop(); return it.block && PLAN ? PLAN.blocks.find(x => x.id === it.block) || null : null; };
+  function readerDone() {
+    const b = readerBlock(), btn = $("reader-done"); btn.hidden = !(b && isStudy(b)); if (btn.hidden) return;
+    const done = pState(b) === "done"; btn.textContent = done ? "Doch nicht erledigt" : "Erledigt ✓"; btn.className = "btn" + (done ? "" : " ok");
+  }
+  function openReader(item) {
+    const dlg = $("reader");
+    if (!rdr) {
+      rdr = { stack: [], focus: document.activeElement, seq: 0, frame: null };
+      try { history.pushState({ stReader: 1 }, ""); } catch (e) {}
+      document.documentElement.style.overflow = "hidden";
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    }
+    rdr.stack.push(item); drawReader();
+  }
+  async function drawReader() {
+    const it = readerTop(), seq = ++rdr.seq, body = $("reader-body"), b = readerBlock();
+    $("reader-ttl").textContent = b ? ["Tagesblatt", b.f || b.k, dayLabel(b.d)].filter(Boolean).join(" · ") : it.en ? fName(it.en.path) : it.label;
+    $("reader-back").hidden = rdr.stack.length < 2; rdr.frame = null; readerMsg(""); readerDone();
+    if (it.text != null) { body.replaceChildren(el("pre", null, it.text)); return; }
+    if (it.dir != null) {
+      const list = (fx.dirs.get(it.dir) || []).slice().sort((a, c) => a.path.localeCompare(c.path, "de", { numeric: true })), box = el("div", "flist");
+      list.slice(0, 400).forEach(en => { const c = button("src file", en.path.normalize("NFC").slice(it.dir.length + 1), () => openEntry(en, "", c, "")); box.append(c); });
+      if (!list.length) box.append(el("div", "empty", "Dieser Ordner ist leer."));
+      body.replaceChildren(box); return;
+    }
+    body.replaceChildren(el("div", "empty", "Lädt …"));
+    try {
+      const kind = fKind(it.en), blob = await fetchBlob(it.en), text = kind === "img" ? "" : await blob.text();
+      if (!rdr || rdr.seq !== seq) return;
+      if (kind === "html") {
+        // sandbox ohne allow-same-origin: Das Blatt darf rechnen und aufklappen, sieht aber weder den Speicher noch die Token dieser Seite
+        const f = el("iframe"); f.setAttribute("sandbox", "allow-scripts"); f.title = fName(it.en.path); f.srcdoc = withBridge(text);
+        body.replaceChildren(f); rdr.frame = f;
+      } else if (kind === "text") body.replaceChildren(el("pre", null, text));
+      else { const img = el("img"); img.alt = fName(it.en.path); img.src = rawUrl(it.en); body.replaceChildren(img); }
+    } catch (e) { if (rdr && rdr.seq === seq) body.replaceChildren(el("div", "err", filesErr(e.status, false))); }
+  }
+  function closeReader() { const dlg = $("reader"); if (dlg.close && dlg.open) dlg.close(); else { dlg.removeAttribute("open"); readerClosed(); } }
+  function readerClosed() {
+    if (!rdr) return;
+    const f = rdr.focus; rdr = null; $("reader-body").replaceChildren(); document.documentElement.style.overflow = "";
+    try { if (history.state && history.state.stReader) history.back(); } catch (e) {}
+    if (f && f.isConnected && f.focus) f.focus();
+  }
+  // Ein Verweis aus dem Blatt: Adressen im Netz gehen in einem neuen Tab auf, alles andere wird im Repo gesucht.
+  function readerLink(e) {
+    if (!rdr || !rdr.frame || e.source !== rdr.frame.contentWindow || !e.data || typeof e.data !== "object") return;
+    if (e.data.stClose) { closeReader(); return; }
+    const h = typeof e.data.stOpen === "string" ? e.data.stOpen.trim().slice(0, 2000) : ""; if (!h) return;
+    if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(h)) { const u = safeUrl(h.indexOf("//") === 0 ? "https:" + h : h); if (u) window.open(u, "_blank", "noopener"); return; }
+    const hit = findRel(readerTop().en.path, h);
+    if (hit && hit.file) openEntry(hit.file, hit.frag, null, "");
+    else if (hit) openReader({ dir: hit.dir, label: h.replace(/\/+$/, "").split("/").pop() });
+    else { let n = h.split(/[?#]/)[0].split("/").pop(); try { n = decodeURIComponent(n); } catch (x) {} readerMsg("„" + str(n, 120) + "“ liegt nicht in deinem Repo.", true); }
+  }
+
+  // ---- Einstellungen unter Plan verwalten und der Hinweis bei Heute ----
+  function gotoFiles() {
+    fold.pm = false; ls.set(LS_FOLD, JSON.stringify(fold)); applyFold();
+    $("pm-files").scrollIntoView({ block: "center" }); const t = $(PLAN && PLAN.repo ? "files-token" : "plan-repo"); if (t && !t.closest("[hidden]")) t.focus();
+  }
+  function filesUi() {
+    const repo = PLAN ? PLAN.repo : "", live = fx.state === "load" || fx.state === "ok" || fx.state === "err";
+    $("files-off").hidden = !!filesToken && fx.state !== "err"; $("files-on").hidden = !(filesToken || live);   // bei einem Fehler lässt sich direkt ein neuer Token einfügen
+    $("files-logout").hidden = !filesToken; $("files-reload").hidden = !live;
+    const st = $("files-state"); st.replaceChildren();
+    if (fx.state === "ok") {
+      const s = srcStats();
+      st.append("Verbunden: " + fx.n + (fx.n === 1 ? " Datei" : " Dateien") + " im Repo" + (s.sheets ? ", " + s.sheets + (s.sheets === 1 ? " Tagesblatt" : " Tagesblätter") : "") + "."
+        + (s.all ? " Aus dem Plan gefunden: " + (s.all - s.miss.length) + " von " + s.all + ". " : " "));
+      if (s.miss.length) st.append(button("linkbtn", "Fehlende anzeigen", () => openReader({ label: "Nicht im Repo gefunden", text: s.miss.join("\n") })));
+      if (fx.busy) st.append(" Lade neu …");
+    } else if (live) st.append(fx.busy ? "Lade die Dateiliste …" : "Nicht verbunden.");
+    else if (filesToken) st.append(repo ? "" : "Token gespeichert. Trag oben noch das Repo ein.");
+    const msg = fNote || (live && !fx.busy ? fx.err : ""), er = $("files-err"); er.hidden = !msg; er.textContent = msg;
+    const hint = $("files-hint"), show = !!repo && (fx.state === "need" || (fx.state === "err" && !fx.busy)); hint.hidden = !show; hint.replaceChildren();
+    if (show) hint.append(fx.state === "need" ? "Auf diesem Gerät fehlt noch der Token für deine Unterlagen. " : "Deine Unterlagen sind gerade nicht erreichbar. ", button("linkbtn", "Einrichten", gotoFiles));
+  }
+  function filesConnect() {
+    const v = $("files-token").value.trim(); if (!v) { $("files-token").focus(); return; }
+    filesToken = v; ls.set(LS_FILES, v); $("files-token").value = "";
+    savePlanMeta();
+    if (PLAN && !PLAN.repo && !fNote) { fNote = "Trag oben noch das Repo ein, zum Beispiel dein-name/unterlagen."; filesUi(); }
+  }
+  function filesLogout() {
+    filesToken = ""; fNote = ""; ls.del(LS_FILES); ls.del(LS_TREE);
+    fView.forEach(u => URL.revokeObjectURL(u)); fView.clear(); fMem.clear();
+    try { caches.delete(FCACHE).catch(() => {}); } catch (e) {}
+    drawPlan();
+  }
 
   // ================= Sync über GitHub Gist =================
   const GH = "https://api.github.com", FILE = "semester-tracker.json";
@@ -1533,15 +2682,18 @@ a.btn.primary { color: var(--sheet); }
   $("token").addEventListener("keydown", (e) => { if (e.key === "Enter") $("connect").click(); });
   $("disconnect").onclick = () => { token = ""; gistId = ""; ls.del(LS_TOKEN); ls.del(LS_GIST); syncUi(); status("", "Lokal gespeichert (nur dieses Gerät)"); checkSyncAdmin(); };
   $("sync-now").onclick = () => sync();
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sync(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    // Blieb die Seite über Mitternacht offen, stimmt "heute" nicht mehr: neu laden, ausser es wird gerade etwas bearbeitet
+    if (ymd(new Date()) !== TODAY && !draft && !pEdit && !pImp && !editing && !rdr) { location.reload(); return; }
+    if (tab === "plan" && PLAN) ensureFiles();
+    sync();
+  });
   setInterval(() => { if (document.visibilityState === "visible") sync(); }, 120000);
 
   // ================= Backup =================
   $("export").onclick = () => {
-    const blob = new Blob([JSON.stringify({ v: 3, items }, null, 1)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "semester-tracker-backup-" + ymd(new Date()) + ".json";
-    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    download("semester-tracker-backup-" + ymd(new Date()) + ".json", JSON.stringify({ v: 3, items }, null, 1), "application/json");
   };
   $("import-btn").onclick = () => $("import").click();
   $("import").onchange = async (e) => {
@@ -1558,8 +2710,31 @@ a.btn.primary { color: var(--sheet); }
   // ================= Start =================
   document.querySelectorAll(".tab").forEach(t => { t.onclick = () => setTab(t.dataset.tab); });
   document.querySelectorAll("[data-goto]").forEach(b => { b.onclick = () => { setTab("setup"); window.scrollTo(0, 0); }; });
-  $("jump").onclick = $("jump-top").onclick = () => { const t = $("week" + curWeek); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); };
-  ["lec", "ser"].forEach(k => { $("fold-" + k).onclick = () => { fold[k] = !fold[k]; ls.set(LS_FOLD, JSON.stringify(fold)); applyFold(); }; });
+  $("jump").onclick = $("jump-top").onclick = () => {
+    if (tab === "plan") { jumpToday(); return; }
+    const t = $("week" + curWeek); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  $("plan-jump").onclick = jumpToday;
+  $("plan-first-exam").onclick = $("plan-add-exam").onclick = () => openBlockEditor(null, "new", "exam");
+  $("plan-first-block").onclick = $("plan-add").onclick = () => openBlockEditor(null, "new", "study");
+  $("plan-add-note").onclick = () => openBlockEditor(null, "new", "note");
+  $("plan-first-import").onclick = $("plan-import").onclick = () => $("plan-file").click();
+  $("plan-file").onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) readPlanFile(f); e.target.value = ""; };
+  $("plan-export").onclick = () => { if (PLAN) download("lernplan-" + TODAY + ".csv", planCsv(), "text/csv;charset=utf-8"); };
+  $("plan-template").onclick = () => download("lernplan-vorlage.csv", templateCsv(), "text/csv;charset=utf-8");
+  $("plan-del").onclick = deletePlan;
+  ["plan-note-in", "plan-base", "plan-repo"].forEach(id => { $(id).onchange = savePlanMeta; });
+  $("files-connect").onclick = filesConnect;
+  $("files-token").addEventListener("keydown", (e) => { if (e.key === "Enter") filesConnect(); });
+  $("files-reload").onclick = () => { fNote = ""; ensureFiles(true); filesUi(); };
+  $("files-logout").onclick = filesLogout;
+  $("reader-close").onclick = closeReader;
+  $("reader-back").onclick = () => { if (rdr && rdr.stack.length > 1) { rdr.stack.pop(); drawReader(); } };
+  $("reader-done").onclick = () => { const b = rdr && readerBlock(); if (b) { setState(b, pState(b) === "done" ? null : "done"); readerDone(); } };
+  $("reader").addEventListener("close", readerClosed);
+  window.addEventListener("message", readerLink);
+  window.addEventListener("popstate", () => { if (rdr) closeReader(); });
+  FOLDS.forEach(k => { $("fold-" + k).onclick = () => { fold[k] = !isFolded(k); ls.set(LS_FOLD, JSON.stringify(fold)); applyFold(); }; });
   ["sem-name", "sem-prog", "sem-start", "sem-weeks"].forEach(id => { $(id).onchange = saveSem; });
   $("add-course").onclick = () => openEditor(null);
   $("start-empty").onclick = () => { if (!SEM) { items.sem = Object.assign(defaultSem(), { at: stamp() }); commit(); } openEditor(null); };
@@ -1589,7 +2764,7 @@ a.btn.primary { color: var(--sheet); }
   window.addEventListener("hashchange", readHash);
 
   recompute();
-  if (!SEM) tab = "setup";
+  if (!SEM && !(tab === "plan" && PLAN)) tab = "setup";
   syncUi();
   render();
   if (token) sync(); else status("", "Lokal gespeichert (nur dieses Gerät)");
