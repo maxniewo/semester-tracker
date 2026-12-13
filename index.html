@@ -680,6 +680,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
             <p><b>3. Verbinden.</b> Trag oben das Repo ein, füg den Token ein und tipp auf Verbinden. Auf jedem weiteren Gerät brauchst du nur noch den Token.</p>
             <p><b>Ohne zweiten Token:</b> Hast du Sync eingerichtet, versucht die Seite zuerst deinen Sync-Token. Gibst du ihm auf GitHub unter <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">deinen Tokens</a> zusätzlich das Recht „repo“, reicht das Repo oben, und es geht auf allen Geräten mit Sync. Dieser Token darf dann aber alle deine Repos lesen und ändern, ein eigener Token nur das eine.</p>
             <p><b>4. Hochladen.</b> Tipp am Rechner auf „Unterlagen hochladen“ und wähl den Ordner, auf den sich die Pfade im Plan beziehen. Steht im Plan „Analysis 3/Serien/Serie_5.pdf“, wählst du den Ordner, in dem „Analysis 3“ liegt. Die Seite lädt nur hoch, was der Plan nennt, und beim nächsten Mal nur, was neu ist oder sich geändert hat. Du kannst die Dateien auch selbst ins Repo legen, zum Beispiel mit Git, solange die Pfade stimmen.</p>
+            <p><b>Plan aus dem Repo:</b> Liegt im Hauptordner des Repos eine Datei „Lernplan.csv“, lädt die Seite deinen Plan von dort, auf jedem Gerät und ohne Import. Ändert sich die Datei, kommt die neue Version von selbst. Deine Haken bleiben bei Einträgen mit derselben id. Änderungen am Plan hier in der Seite werden dann von der nächsten neuen Version ersetzt.</p>
             <p><b>Tagesblätter:</b> Liegt im Repo ein Ordner „Tagesblaetter“ und beginnt ein Dateiname darin mit der id eines Eintrags, bekommt der Eintrag den Knopf „Tagesblatt“. Blätter als HTML öffnen sich hier in der Seite, abgeschottet von deinen Daten. Verweise im Blatt auf andere Dateien im Repo funktionieren.</p>
             <p>Geöffnete Dateien merkt sich der Browser, damit sie beim nächsten Mal sofort da sind. „Token entfernen“ löscht sie wieder von diesem Gerät.</p>
           </details>
@@ -935,6 +936,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   //   lp           -> Lernplan: { note, base, repo: "name/repo" mit den Unterlagen, blocks: [{ id, d: "JJJJ-MM-TT", s, e, sl, f: Fach, k: Art, t: Aufgabe, q: [Quellen], h: Stunden, o: optional, x: Prüfung }], del }
   //   l:<block>    -> { s: "done" | "skip" | null }
   //   lf:<fach>    -> { links: [{ t, u }] }
+  //   ur           -> Unterlagen: { repo: "name/repo", plan: Prüfsumme der zuletzt übernommenen Lernplan.csv aus dem Repo }
   const LS_DATA = "semester-tracker:data", LS_TOKEN = "semester-tracker:token", LS_GIST = "semester-tracker:gist",
         LS_TAB = "semester-tracker:tab", LS_GAL = "semester-tracker:gallery", LS_SHARE = "semester-tracker:share", LS_FOLD = "semester-tracker:fold", LS_ADMIN = "semester-tracker:admin";
   const ls = {
@@ -1077,7 +1079,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.tab === tab)));
     $("panel-lec").hidden = tab !== "lec"; $("panel-ser").hidden = tab !== "ser"; $("panel-setup").hidden = tab !== "setup";
     $("panel-plan").hidden = tab !== "plan"; $("tab-plan").hidden = !!editing;
-    if (tab === "plan") renderPlan(pi);
+    if (tab === "plan") renderPlan(pi); else if (fRepo()) ensureFiles();
     $("empty-lec").hidden = ready; $("main-lec").hidden = !ready;
     $("empty-ser").hidden = ready; $("main-ser").hidden = !ready;
     if (ready) { renderLecBacklog(open); renderWeeks(ser); renderSerBacklog(serDue); renderCourses(); }
@@ -1916,12 +1918,13 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     $("empty-plan").hidden = has || !!pEdit || !!pImp; $("main-plan").hidden = !has;
     const top = $("plan-new"); top.replaceChildren();
     if (pMsg) top.append(el("div", pMsg.bad ? "err" : "note", pMsg.text));
+    else if (!has && fx.repo && (fx.state === "load" || fx.busy || fx.planBusy)) top.append(el("div", "note", "Schaue in deinem Repo nach einem Plan …"));
     if (pImp) top.append(importEl());
     if (pEdit && pEdit.ctx === "new") top.append(planEditorEl());
     if (has) { renderToday(pi); renderLate(pi); renderStand(pi); renderPlanWeeks(pi); }
     // Wird die Zeile des offenen Editors gerade nicht gezeichnet (Woche eingeklappt, Eintrag auf anderem Gerät geändert), wandert er nach oben
     if (pEdit && !$("pe-d")) { pEdit.ctx = "new"; top.append(planEditorEl()); }
-    ["pm-meta", "pm-files", "plan-export", "plan-del"].forEach(id => { $(id).hidden = !has; });
+    ["pm-meta", "plan-export", "plan-del"].forEach(id => { $(id).hidden = !has; });
     $("plan-del").textContent = pDelArm ? "Wirklich löschen?" : "Plan löschen";
     fillPlanMeta(false); filesUi();
     let n = 0; panel.querySelectorAll(".mk").forEach(m => { if (!m.closest("[hidden]")) m.textContent = "ABCDEFGH"[n++] || ""; });
@@ -2193,13 +2196,15 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   }
   function fillPlanMeta(force) {
     const set = (id, v) => { const e = $(id); if (force || document.activeElement !== e) e.value = v; };
-    set("plan-note-in", PLAN ? PLAN.note : ""); set("plan-base", PLAN ? PLAN.base : ""); set("plan-repo", PLAN ? PLAN.repo : "");
+    set("plan-note-in", PLAN ? PLAN.note : ""); set("plan-base", PLAN ? PLAN.base : ""); set("plan-repo", fRepo());
   }
-  function savePlanMeta() {
-    if (!PLAN) return;
-    const raw = $("plan-repo").value.trim(), repo = repoOk(raw);
+  function savePlanMeta() { if (PLAN) savePlan(PLAN.blocks, { note: strML($("plan-note-in").value, 600), base: str($("plan-base").value, 200) }); }
+  function saveRepo() {
+    const raw = $("plan-repo").value.trim(), repo = repoOk(raw), cur = items.ur && typeof items.ur === "object" ? items.ur : {};
     fNote = raw && !repo ? "Schreib das Repo als name/repo, zum Beispiel dein-name/unterlagen." : "";
-    savePlan(PLAN.blocks, { note: strML($("plan-note-in").value, 600), base: str($("plan-base").value, 200), repo: raw && !repo ? PLAN.repo : repo });
+    if (raw && !repo) { filesUi(); return; }
+    if (repo === fRepo() && items.ur) { filesUi(); return; }
+    setItem("ur", { repo, plan: repo === repoOk(cur.repo) ? str(cur.plan, 64) : "" });
   }
 
   // ---- CSV: eine Zeile pro Eintrag. Export und Import benutzen dieselben Spalten. ----
@@ -2311,13 +2316,15 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   const FMIME = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml" };
   let filesToken = ls.get(LS_FILES) || "", fNote = "";
   const fTok = () => filesToken || token;
+  // Das Repo steht in ur (gilt auch ohne Plan). Ältere Pläne hatten es in lp.repo.
+  const fRepo = () => { const u = items.ur; return u && typeof u === "object" && typeof u.repo === "string" ? repoOk(u.repo) : PLAN ? PLAN.repo : ""; };
   const fKey = (p) => String(p).normalize("NFC").toLowerCase().replace(/\\/g, "/").replace(/\/{2,}/g, "/").replace(/^(\.\/)+|^\/+|\/+$/g, "");
   const fExt = (p) => { const m = /\.([A-Za-z0-9]{1,6})$/.exec(p); return m ? m[1].toLowerCase() : ""; };
   const fName = (p) => p.split("/").pop();
   const fKind = (en) => FKIND[fExt(en.path)] || "file";
   const okFrag = (f) => (/^#[\w=&.,%-]{1,80}$/.test(f) ? f : "");
   const httpErr = (r) => Object.assign(new Error("http"), { status: r.status });
-  const blankFx = (repo, tok) => ({ repo, tok, state: !repo ? "off" : !tok ? "need" : "load", err: "", at: 0, tried: 0, busy: false, empty: false, n: 0, files: new Map(), dirs: new Map(), sheets: null, sheetsFor: null, stats: null, statsFor: null });
+  const blankFx = (repo, tok) => ({ repo, tok, state: !repo ? "off" : !tok ? "need" : "load", err: "", at: 0, tried: 0, busy: false, empty: false, planBusy: false, planTried: "", planErr: "", n: 0, files: new Map(), dirs: new Map(), sheets: null, sheetsFor: null, stats: null, statsFor: null });
   // Dateiliste des Repos. state: off (kein Repo), need (kein Token), load, ok, err
   let fx = blankFx("", "");
 
@@ -2344,7 +2351,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   }
   // Gleicht Repo und Token mit dem Plan ab und lädt die Dateiliste, wenn sie fehlt oder älter als zehn Minuten ist.
   function ensureFiles(force) {
-    const repo = PLAN ? PLAN.repo : "", tok = repo ? fTok() : "";
+    const repo = fRepo(), tok = repo ? fTok() : "";
     if (repo !== fx.repo || tok !== fx.tok) {
       fx = blankFx(repo, tok); force = true;
       if (repo && tok) { try { const c = JSON.parse(ls.get(LS_TREE) || "null"); if (c && c.repo === repo && Array.isArray(c.list)) { setListing(c.list, +c.at || 0); fx.state = "ok"; } } catch (e) {} }
@@ -2359,7 +2366,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
       if (!r.ok) throw httpErr(r);
       const j = await r.json(), list = (Array.isArray(j.tree) ? j.tree : []).filter(t => t && t.type === "blob").map(t => [t.path, t.sha, +t.size || 0]);
       if (me !== fx) return;
-      setListing(list, Date.now()); me.state = "ok"; me.empty = false; me.err = j.truncated ? "Das Repo hat zu viele Dateien, die Liste ist unvollständig." : "";
+      setListing(list, Date.now()); me.state = "ok"; me.empty = false; repoPlan(me); me.err = j.truncated ? "Das Repo hat zu viele Dateien, die Liste ist unvollständig." : "";
       ls.set(LS_TREE, JSON.stringify({ repo: me.repo, at: me.at, list }));
       const keep = new Set(list.map(x => x[1]));
       try { caches.open(FCACHE).then(c => c.keys().then(ks => ks.forEach(k => { if (!keep.has(k.url.split("/").pop())) c.delete(k); }))).catch(() => {}); } catch (e) {}
@@ -2370,6 +2377,31 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     }
     me.busy = false;
     if (tab === "plan") drawPlan(); else filesUi();
+  }
+
+  // ---- Plan aus dem Repo: Liegt dort im Hauptordner eine Lernplan.csv, ist sie die Quelle des Plans. ----
+  // Eine neue Version (andere Prüfsumme) ersetzt die Einträge. Haken bleiben bei gleicher id, Merkzettel, Ordner und Links pro Fach auch.
+  const PLAN_FILE = "lernplan.csv";
+  async function repoPlan(me) {
+    const en = me.files.get(PLAN_FILE), cur = items.ur && typeof items.ur === "object" ? items.ur : {};
+    if (!en || me.planBusy || en.sha === me.planTried || (en.sha === cur.plan && PLAN)) return;
+    me.planBusy = true; me.planTried = en.sha;
+    try {
+      const r = await fetch(GH + "/repos/" + me.repo + "/git/blobs/" + en.sha, { headers: { Authorization: "Bearer " + me.tok, Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
+      if (!r.ok) throw httpErr(r);
+      const m = csvToPlan(await r.text());
+      if (me !== fx || fRepo() !== me.repo) return;
+      const t = stamp(), first = !PLAN;
+      Object.keys(m.states).forEach(id => { if (!items["l:" + id]) items["l:" + id] = { s: m.states[id], at: t }; });
+      items.ur = { repo: me.repo, plan: en.sha, at: t };
+      if (!pEdit && !pImp) { pOpen.clear(); pFilter = "all"; }
+      pMsg = { text: first ? "Dein Plan ist da: " + m.blocks.length + " Einträge aus Lernplan.csv in deinem Repo." : "Neue Version deines Plans aus dem Repo übernommen (" + m.blocks.length + " Einträge). Deine Haken sind geblieben." };
+      savePlan(m.blocks);
+    } catch (e) {
+      if (me === fx) { me.planErr = e.status ? filesErr(e.status, false) : e.message === "datum" || e.message === "leer" ? "Die Lernplan.csv im Repo liess sich nicht lesen. Ihr fehlt die Spalte „datum“ oder sie hat keine gültigen Zeilen." : filesErr(0, false); me.planTried = ""; }
+    }
+    me.planBusy = false;
+    if (me === fx) { if (tab === "plan") drawPlan(); else filesUi(); }
   }
 
   // Tagesblatt: eine Datei im Ordner „Tagesblaetter“, deren Name mit der id des Eintrags beginnt. Bei mehreren passenden ids gewinnt die längste.
@@ -2395,7 +2427,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   // Sucht eine Quelle aus dem Plan im Repo. Ergebnis: { file, frag }, { dir } oder null.
   const findSrc = (v) => (fx.state === "ok" ? findIn(fx, v) : null);
   function findIn(ix, v) {
-    const base = PLAN.base ? fKey(PLAN.base) : "";
+    const base = PLAN && PLAN.base ? fKey(PLAN.base) : "";
     const look = (t) => { let k = fKey(t); if (base && k.indexOf(base + "/") === 0) k = k.slice(base.length + 1); const f = ix.files.get(k); return f ? { file: f, frag: "" } : ix.dirs.has(k) ? { dir: k } : null; };
     const p = v.trim(); let hit = look(p);
     if (!hit) { const i = p.lastIndexOf("#"); if (i > 0) { hit = look(p.slice(0, i)); if (hit && hit.file) hit.frag = okFrag(p.slice(i)); } }
@@ -2414,6 +2446,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     return f ? { file: f, frag } : ix.dirs.has(k) ? { dir: k } : null;
   }
   function srcStats() {
+    if (!PLAN) return { all: 0, miss: [], sheets: 0 };
     if (fx.statsFor !== PLAN) {
       const all = new Set(), miss = [];
       PLAN.blocks.forEach(b => b.q.forEach(v => { if (srcParts(v).url || all.has(v)) return; all.add(v); if (!findSrc(v)) miss.push(v); }));
@@ -2692,7 +2725,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     upUi(); if (repo === fx.repo) { ensureFiles(true); filesUi(); }
   }
   function upUi() {
-    const box = $("files-up"), can = !!PLAN && !!PLAN.repo && !!fx.tok && (fx.state === "ok" || fx.empty); box.hidden = !can && !up; box.replaceChildren(); if (box.hidden) return;
+    const box = $("files-up"), can = !!PLAN && !!fx.repo && !!fx.tok && (fx.state === "ok" || fx.empty); box.hidden = !can && !up; box.replaceChildren(); if (box.hidden) return;
     const pick = () => button("btn", "Unterlagen hochladen", () => $("files-dir").click()), line = el("div", "row");
     if (!up || up.phase === "done" || up.phase === "err") {
       line.append(pick());
@@ -2707,10 +2740,10 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   // ---- Einstellungen unter Plan verwalten und der Hinweis bei Heute ----
   function gotoFiles() {
     fold.pm = false; ls.set(LS_FOLD, JSON.stringify(fold)); applyFold();
-    $("pm-files").scrollIntoView({ block: "center" }); const t = $(PLAN && PLAN.repo ? "files-token" : "plan-repo"); if (t && !t.closest("[hidden]")) t.focus();
+    $("pm-files").scrollIntoView({ block: "center" }); const t = $(fRepo() ? "files-token" : "plan-repo"); if (t && !t.closest("[hidden]")) t.focus();
   }
   function filesUi() {
-    const repo = PLAN ? PLAN.repo : "", live = fx.state === "load" || fx.state === "ok" || fx.state === "err";
+    const repo = fRepo(), live = fx.state === "load" || fx.state === "ok" || fx.state === "err";
     // Das Token-Feld verschwindet, sobald ein Token da ist oder der Sync-Token reicht. Bei einem Fehler lässt sich direkt ein neuer einfügen.
     $("files-off").hidden = (!!filesToken || fx.state === "ok" || fx.state === "load") && fx.state !== "err"; $("files-on").hidden = !(filesToken || live);
     $("files-logout").hidden = !filesToken; $("files-reload").hidden = !live;
@@ -2719,11 +2752,12 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
       const s = srcStats();
       st.append("Verbunden" + (filesToken ? "" : " über deinen Sync-Token") + ": " + fx.n + (fx.n === 1 ? " Datei" : " Dateien") + " im Repo" + (s.sheets ? ", " + s.sheets + (s.sheets === 1 ? " Tagesblatt" : " Tagesblätter") : "") + "."
         + (s.all ? " Aus dem Plan gefunden: " + (s.all - s.miss.length) + " von " + s.all + ". " : " "));
+      if (fx.files.has(PLAN_FILE)) st.append("Dein Plan kommt aus Lernplan.csv im Repo und aktualisiert sich selbst. ");
       if (s.miss.length) st.append(button("linkbtn", "Fehlende anzeigen", () => openReader({ label: "Nicht im Repo gefunden", text: s.miss.join("\n") })));
       if (fx.busy) st.append(" Lade neu …");
     } else if (live) st.append(fx.busy ? "Lade die Dateiliste …" : "Nicht verbunden.");
     else if (filesToken) st.append(repo ? "" : "Token gespeichert. Trag oben noch das Repo ein.");
-    const msg = fNote || (live && !fx.busy ? fx.err : ""), er = $("files-err"); er.hidden = !msg; er.textContent = msg;
+    const msg = fNote || (live && !fx.busy ? fx.err || fx.planErr || "" : ""), er = $("files-err"); er.hidden = !msg; er.textContent = msg;
     const hint = $("files-hint"), show = !!repo && (fx.state === "need" || (fx.state === "err" && !fx.busy)); hint.hidden = !show; hint.replaceChildren();
     if (show) hint.append(fx.state === "need" ? "Auf diesem Gerät fehlt noch der Token für deine Unterlagen. " : "Deine Unterlagen sind gerade nicht erreichbar. ", button("linkbtn", "Einrichten", gotoFiles));
     upUi();
@@ -2731,8 +2765,8 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   function filesConnect() {
     const v = $("files-token").value.trim(); if (!v) { $("files-token").focus(); return; }
     filesToken = v; ls.set(LS_FILES, v); $("files-token").value = "";
-    savePlanMeta();
-    if (PLAN && !PLAN.repo && !fNote) { fNote = "Trag oben noch das Repo ein, zum Beispiel dein-name/unterlagen."; filesUi(); }
+    saveRepo(); ensureFiles(); filesUi();
+    if (!fRepo() && !fNote) { fNote = "Trag oben noch das Repo ein, zum Beispiel dein-name/unterlagen."; filesUi(); }
   }
   function filesLogout() {
     if (up && up.phase === "run") up.ctl.abort();
@@ -2826,7 +2860,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     if (document.visibilityState !== "visible") return;
     // Blieb die Seite über Mitternacht offen, stimmt "heute" nicht mehr: neu laden, ausser es wird gerade etwas bearbeitet
     if (ymd(new Date()) !== TODAY && !draft && !pEdit && !pImp && !editing && !rdr && !(up && up.phase === "run")) { location.reload(); return; }
-    if (tab === "plan" && PLAN) ensureFiles();
+    if (fRepo()) ensureFiles();
     sync();
   });
   setInterval(() => { if (document.visibilityState === "visible") sync(); }, 120000);
@@ -2863,7 +2897,8 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   $("plan-export").onclick = () => { if (PLAN) download("lernplan-" + TODAY + ".csv", planCsv(), "text/csv;charset=utf-8"); };
   $("plan-template").onclick = () => download("lernplan-vorlage.csv", templateCsv(), "text/csv;charset=utf-8");
   $("plan-del").onclick = deletePlan;
-  ["plan-note-in", "plan-base", "plan-repo"].forEach(id => { $(id).onchange = savePlanMeta; });
+  ["plan-note-in", "plan-base"].forEach(id => { $(id).onchange = savePlanMeta; });
+  $("plan-repo").onchange = saveRepo;
   $("files-connect").onclick = filesConnect;
   $("files-token").addEventListener("keydown", (e) => { if (e.key === "Enter") filesConnect(); });
   $("files-reload").onclick = () => { fNote = ""; ensureFiles(true); filesUi(); };
@@ -2906,7 +2941,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   window.addEventListener("hashchange", readHash);
 
   recompute();
-  if (!SEM && !(tab === "plan" && PLAN)) tab = "setup";
+  if (!SEM && !(tab === "plan" && (PLAN || fRepo()))) tab = "setup";
   syncUi();
   render();
   if (token) sync(); else status("", "Lokal gespeichert (nur dieses Gerät)");

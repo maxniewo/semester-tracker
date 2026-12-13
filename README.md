@@ -67,6 +67,8 @@ Skripte, Serien und alte Prüfungen gehören nicht in ein öffentliches Repo. We
 
 Danach öffnen sich PDFs aus dem Plan in einem neuen Tab, auch mit Seitenangabe wie `Skript.pdf#page=12`. Texte, Bilder und Ordner zeigt die Seite selbst an. Einmal geöffnete Dateien merkt sich der Browser, „Token entfernen“ löscht sie wieder.
 
+**Plan aus dem Repo:** Liegt im Hauptordner des Repos eine `Lernplan.csv`, lädt die Seite den Plan von dort, auf jedem Gerät und ohne Import. Eine neue Version der Datei ersetzt die Einträge von selbst, Haken bleiben bei gleicher `id`. Der Name des Repos wird mit den Einträgen synchronisiert (`ur`), er gilt also auch auf Geräten, die noch keinen Plan haben.
+
 **Tagesblätter:** Liegt im Repo ein Ordner `Tagesblaetter` und beginnt ein Dateiname darin mit der `id` eines Eintrags (zum Beispiel `2027-01-12-VM_Analysis.html`), bekommt der Eintrag den Knopf „Tagesblatt“. HTML-Blätter laufen in einem abgeschotteten Rahmen (`sandbox`), sie kommen also weder an deine Einträge noch an deine Token. Verweise im Blatt auf andere Dateien im Repo (`../Analysis 3/Serien/Serie_5.pdf`) funktionieren.
 
 Ohne Repo und Token ändert sich nichts, und in diesem öffentlichen Repo liegt keine dieser Dateien.
