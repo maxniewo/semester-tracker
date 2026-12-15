@@ -73,6 +73,16 @@ Danach öffnen sich PDFs aus dem Plan in einem neuen Tab, auch mit Seitenangabe 
 
 **Tagesblätter:** Liegt im Repo ein Ordner `Tagesblaetter` und beginnt ein Dateiname darin mit der `id` eines Eintrags (zum Beispiel `2027-01-12-VM_Analysis.html`), bekommt der Eintrag den Knopf „Tagesblatt“. HTML-Blätter laufen in einem abgeschotteten Rahmen (`sandbox`), sie kommen also weder an deine Einträge noch an deine Token. Verweise im Blatt auf andere Dateien im Repo (`../Analysis 3/Serien/Serie_5.pdf`) funktionieren.
 
+Was du im Blatt abhakst, ankreuzt oder einträgst, bleibt erhalten:
+
+- **Speichern:** Das Blatt bekommt von der Seite einen eigenen Speicher anstelle von `localStorage`. Jede Änderung (Häkchen, Antworten in der Abfrage) landet sofort in deinen Einträgen, unter `tb:<Dateiname>`. Das Blatt sieht dabei nur seinen eigenen Stand. Blätter brauchen dafür nichts Besonderes, es reicht, wenn sie wie bisher `localStorage` benutzen.
+- **Sync:** Der Stand geht mit dem normalen Sync auf alle Geräte. Beim Schliessen des Blatts und wenn die Seite in den Hintergrund geht, gleicht die Seite sofort ab. Wird der Tab geschlossen, bevor der Abgleich durch ist, schickt sie die letzten Änderungen als kleinen Nachtrag (`semester-tracker-nachtrag.json` im selben Gist). Der nächste Sync übernimmt ihn und löscht ihn wieder. Vor dem Öffnen eines Blatts gleicht die Seite kurz ab, damit Häkchen von einem anderen Gerät schon drin sind.
+- **Fortschritt:** Die Seite zählt die Kästchen im Abschnitt `id="ablauf"` (ohne diesen Abschnitt alle Kästchen). Im Plan steht dann „Blatt 3/5“, im Kopf des Blatts „3/5 abgehakt“. Sind alle abgehakt, wird der Eintrag im Plan erledigt. Rückgängig geht direkt im Hinweis.
+- **Fehlerliste:** Hat ein Blatt einen Abschnitt `id="fehler"`, hängt die Seite dort ein Textfeld an. Was du hineinschreibst, wird wie die Häkchen gespeichert und steht im Plan beim Eintrag, auch ohne das Blatt zu öffnen.
+- **Weiterlesen:** Ein Blatt geht wieder dort auf, wo du zuletzt warst (nur auf demselben Gerät).
+
+Öffnest du ein Blatt direkt als Datei ausserhalb des Trackers, merkt es sich die Häkchen nur in diesem Browser.
+
 Ohne Repo ändert sich nichts, und in diesem öffentlichen Repo liegt keine dieser Dateien.
 
 ## Daten und Privatsphäre
