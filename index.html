@@ -403,6 +403,11 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
 .reader-bar { display: flex; align-items: center; gap: 6px 10px; padding: 8px 12px; border-bottom: 1.5px solid var(--line); flex-wrap: wrap; flex: none; }
 .reader-ttl { font-family: var(--f-display); font-weight: 700; font-size: 16px; text-transform: uppercase; letter-spacing: .06em; min-width: 0; flex: 1 1 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 520px) { .reader-bar .wide { display: none; } .reader-bar { padding: 6px 10px; } }
+.pb-fehl { margin: 6px 0 8px; padding: 4px 0 4px 10px; border-left: 3px solid var(--amber); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pb-fehl b { display: block; font-family: var(--f-display); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--amber); }
+.reader-st { font-family: var(--f-mono); font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+.reader-st.ok { color: var(--green); }
+.reader-st.bad { color: var(--red); }
 .reader-msg { flex: none; padding: 6px 12px; border-bottom: 1px solid var(--hair); font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
 .reader-msg.bad { color: var(--red); }
 .reader-body { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; -webkit-overflow-scrolling: touch; }
@@ -682,7 +687,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
             <p><b>3. Repo eintragen.</b> Oben den Namen eintragen, zum Beispiel „dein-name/unterlagen“. Steht danach „Verbunden“, bist du fertig.</p>
             <p><b>4. Dateien ins Repo.</b> Die Pfade im Repo müssen denen im Plan entsprechen: Steht im Plan „Analysis 3/Serien/Serie_5.pdf“, liegt die Datei im Repo unter genau diesem Pfad. Am Rechner geht das mit „Unterlagen hochladen“: Ordner wählen, auf den sich die Pfade beziehen, die Seite lädt nur hoch, was der Plan nennt, und beim nächsten Mal nur Neues. Wer es automatisch will, lässt einen Abgleich auf dem eigenen Rechner laufen, der die Dateien mit Git ins Repo schiebt.</p>
             <p><b>Plan aus dem Repo:</b> Liegt im Hauptordner des Repos eine „Lernplan.csv“, kommt dein Plan von dort, auf jedem Gerät und ohne Import. Ändert sich die Datei, ist die neue Version beim nächsten Öffnen da. Haken bleiben bei Einträgen mit derselben id. Änderungen am Plan hier in der Seite ersetzt die nächste neue Version.</p>
-            <p><b>Tagesblätter:</b> Liegt im Repo ein Ordner „Tagesblaetter“ und beginnt ein Dateiname darin mit der id eines Eintrags, bekommt der Eintrag den Knopf „Tagesblatt“. Blätter als HTML öffnen sich hier in der Seite, abgeschottet von deinen Daten. Verweise im Blatt auf andere Dateien im Repo funktionieren.</p>
+            <p><b>Tagesblätter:</b> Liegt im Repo ein Ordner „Tagesblaetter“ und beginnt ein Dateiname darin mit der id eines Eintrags, bekommt der Eintrag den Knopf „Tagesblatt“. Blätter als HTML öffnen sich hier in der Seite, abgeschottet von deinen Daten. Verweise im Blatt auf andere Dateien im Repo funktionieren. Häkchen, Antworten und die Fehlerliste im Blatt speichert die Seite bei jeder Änderung in deinen Einträgen, mit dem Sync sind sie auf allen Geräten. Ist alles im Ablauf abgehakt, ist der Eintrag erledigt.</p>
             <p>Geöffnete Dateien merkt sich der Browser, damit sie beim nächsten Mal sofort da sind. „Eigenen Token entfernen“ löscht sie wieder von diesem Gerät.</p>
           </details>
         </div>
@@ -841,6 +846,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   <div class="reader-bar">
     <button class="btn" id="reader-back" type="button" hidden>‹ Zurück</button>
     <span class="reader-ttl" id="reader-ttl"></span>
+    <span class="reader-st" id="reader-st" aria-live="polite" hidden></span>
     <button class="btn ok" id="reader-done" type="button" hidden></button>
     <button class="btn" id="reader-close" type="button" aria-label="Schliessen"><span class="wide">Schliessen </span>✕</button>
   </div>
@@ -938,6 +944,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   //   l:<block>    -> { s: "done" | "skip" | null }
   //   lf:<fach>    -> { links: [{ t, u }] }
   //   ur           -> Unterlagen: { repo: "name/repo", plan: Prüfsumme der zuletzt übernommenen Lernplan.csv aus dem Repo }
+  //   tb:<blatt>   -> Stand eines Tagesblatts (blatt = Dateiname ohne Endung): { st: Speicher des Blatts { Schlüssel: Text }, nz: Fehlerliste, n: Schritte im Ablauf, d: davon abgehakt }
   const LS_DATA = "semester-tracker:data", LS_TOKEN = "semester-tracker:token", LS_GIST = "semester-tracker:gist",
         LS_TAB = "semester-tracker:tab", LS_GAL = "semester-tracker:gallery", LS_SHARE = "semester-tracker:share", LS_FOLD = "semester-tracker:fold", LS_ADMIN = "semester-tracker:admin";
   const ls = {
@@ -1884,8 +1891,9 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     const head = button("pb-head", null, () => { pOpen.set(key, !open); drawPlan(); });
     head.setAttribute("aria-expanded", String(open));
     const ttl = el("span", "pb-ttl"); ttl.append(el("span", "pb-subj", subj));
-    const sheets = sheetsOf(b);
-    const meta = [b.x ? "" : b.k, study ? hrs(b.h) + " h" : "", b.o ? "optional" : "", study && st === "skip" ? "gestrichen" : "", sheets.length ? "mit Blatt" : ""].filter(Boolean);
+    const sheets = sheetsOf(b), sp = tbProg(sheets);
+    const meta = [b.x ? "" : b.k, study ? hrs(b.h) + " h" : "", b.o ? "optional" : "", study && st === "skip" ? "gestrichen" : "",
+                  sheets.length ? (sp.n ? "Blatt " + sp.d + "/" + sp.n : "mit Blatt") : ""].filter(Boolean);
     if (meta.length) ttl.append(el("span", "pb-kind", meta.join(" · ")));
     head.append(el("span", "pb-time", ctx === "late" ? dayLabel(b.d) : timeText(b)), ttl, el("span", "pb-sum", b.t));
     main.append(head);
@@ -1893,6 +1901,8 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
       const body = el("div", "pb-body");
       if (study && b.t) body.append(el("p", "pb-task", b.t));
       const src = srcList(b); if (src) body.append(src);
+      // Fehlerliste aus dem Blatt, damit sie beim Wiederholen auch ohne Öffnen da ist
+      tbNotes(sheets).forEach(t => { const n = el("div", "pb-fehl"); n.append(el("b", null, "Fehlerliste"), el("span", null, t)); body.append(n); });
       const acts = el("div", "row");
       sheets.forEach((en, i) => { const c = button("btn primary", "Tagesblatt" + (sheets.length > 1 ? " " + (i + 1) : ""), () => openEntry(en, "", c, b.id)); c.title = en.path; acts.append(c); });
       if (study) {
@@ -2575,13 +2585,130 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
 
   // ---- Leser: zeigt Tagesblätter, Texte, Bilder und Ordner über der Seite. Ein Blatt läuft in einem abgeschotteten Rahmen. ----
   let rdr = null;   // { stack: [{ en, block } | { dir, label } | { text, label }], focus, seq, frame }
-  // Dieses kleine Skript kommt in jedes Blatt: Es meldet angetippte Verweise an die Seite, weil der Rahmen selbst nirgends hin darf.
-  const BRIDGE = '<meta name="referrer" content="no-referrer"><scr' + 'ipt>(function(){document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;'
-    + 'var h=a.getAttribute("href")||"";e.preventDefault();if(h.charAt(0)==="#"){var id=h.slice(1);try{id=decodeURIComponent(id)}catch(x){}var t=id?document.getElementById(id)||document.getElementsByName(id)[0]:document.documentElement;'
-    + 'if(t)t.scrollIntoView();return}parent.postMessage({stOpen:h},"*")},true);document.addEventListener("keydown",function(e){if(e.key==="Escape")parent.postMessage({stClose:1},"*")})})();</scr' + 'ipt>';
-  function withBridge(html) {
+  // Dieses Skript kommt vor alle Skripte des Blatts. Der Rahmen selbst darf nirgends hin und hat keinen Speicher, darum:
+  // - angetippte Verweise meldet es an die Seite,
+  // - es gibt dem Blatt einen Ersatz für localStorage. Der startet mit dem gespeicherten Stand dieses Blatts, und jede Änderung geht sofort an die Seite,
+  //   die sie in deinen Einträgen speichert und synchronisiert. Das Blatt sieht dabei nur seinen eigenen Stand, nichts anderes aus dem Tracker,
+  // - es zählt die Häkchen im Ablauf, hängt unter „Fehlerliste“ ein Textfeld an und merkt sich, wie weit du gescrollt hast.
+  // Die Funktion läuft im Blatt und darf deshalb nichts von aussen benutzen.
+  const BRIDGE_FN = function (init) {
+    var post = function (m) { try { parent.postMessage(m, "*"); } catch (e) {} };
+    document.addEventListener("click", function (e) {
+      var a = e.target && e.target.closest ? e.target.closest("a[href]") : null; if (!a) return;
+      var h = a.getAttribute("href") || ""; e.preventDefault();
+      if (h.charAt(0) === "#") {
+        var id = h.slice(1); try { id = decodeURIComponent(id); } catch (x) {}
+        var t = id ? document.getElementById(id) || document.getElementsByName(id)[0] : document.documentElement;
+        if (t) t.scrollIntoView(); return;
+      }
+      post({ stOpen: h });
+    }, true);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") post({ stClose: 1 }); });
+
+    var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+    var S = {}, src = init.st || {}, note = typeof init.nz === "string" ? init.nz : "", timer = 0, ok = false, k;
+    for (k in src) if (has(src, k) && typeof src[k] === "string") S[k] = src[k];
+    var steps = function () {
+      var box = document.getElementById("ablauf"), l = (box || document).querySelectorAll('input[type="checkbox"]'), d = 0, i;
+      if (box && !l.length) l = document.querySelectorAll('input[type="checkbox"]');
+      for (i = 0; i < l.length; i++) if (l[i].checked) d++;
+      return [l.length, d];
+    };
+    var send = function (user) { clearTimeout(timer); timer = 0; var p = steps(); post({ stSave: { st: S, nz: note, n: p[0], d: p[1], user: !!user } }); };
+    var soon = function () { if (!timer) timer = setTimeout(function () { send(true); }, 0); };
+    var store = {
+      getItem: function (k) { k = String(k); return has(S, k) ? S[k] : null; },
+      setItem: function (k, v) { S[String(k)] = String(v); soon(); },
+      removeItem: function (k) { delete S[String(k)]; soon(); },
+      clear: function () { S = {}; soon(); },
+      key: function (i) { var a = Object.keys(S); return i >= 0 && i < a.length ? a[i] : null; }
+    };
+    Object.defineProperty(store, "length", { get: function () { return Object.keys(S).length; } });
+    try { Object.defineProperty(window, "localStorage", { configurable: true, enumerable: true, get: function () { return store; } }); ok = window.localStorage === store; } catch (e) {}
+    if (!ok) post({ stNoStore: 1 });
+
+    var y = +init.y || 0, yt = 0;
+    window.addEventListener("scroll", function () { clearTimeout(yt); yt = setTimeout(function () { post({ stPos: Math.round(window.scrollY || 0) }); }, 300); }, { passive: true });
+    window.addEventListener("load", function () { if (y > 0 && !location.hash) window.scrollTo(0, y); });
+    document.addEventListener("DOMContentLoaded", function () {
+      var sec = document.getElementById("fehler");
+      if (ok && sec) {
+        var ta = document.createElement("textarea"), fit = function () { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 3000) + "px"; };
+        ta.value = note; ta.rows = 4; ta.setAttribute("aria-label", "Fehlerliste");
+        ta.placeholder = "Hier deine Fehler von heute: Was war falsch? Was ist die Regel? Wird automatisch gespeichert.";
+        ta.style.cssText = "display:block;box-sizing:border-box;width:100%;min-height:7em;margin:.6em 0 0;padding:.6em .8em;border:1px solid var(--line,#dfe3ea);border-radius:8px;background:var(--card,#fff);color:inherit;font:inherit;line-height:1.5;resize:vertical";
+        ta.addEventListener("input", function () { note = ta.value.slice(0, 20000); fit(); send(true); });
+        sec.appendChild(ta); setTimeout(fit, 0);
+      }
+      send(false);
+    });
+  };
+  function withBridge(html, init) {
+    const j = JSON.stringify(init || {}).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+    const bridge = '<meta name="referrer" content="no-referrer"><scr' + 'ipt>(' + BRIDGE_FN.toString() + ')(' + j + ');</scr' + 'ipt>';
     const m = /<head(\s[^>]*)?>/i.exec(html) || /<html(\s[^>]*)?>/i.exec(html) || /^\s*<!doctype[^>]*>/i.exec(html), at = m ? m.index + m[0].length : 0;
-    return html.slice(0, at) + BRIDGE + html.slice(at);
+    return html.slice(0, at) + bridge + html.slice(at);
+  }
+
+  // ---- Stand der Tagesblätter: Häkchen, Antworten und Fehlerliste liegen in deinen Einträgen (tb:<blatt>) und gehen mit dem Sync mit ----
+  const LS_POS = "semester-tracker:blatt-pos";   // wie weit du in einem Blatt gescrollt hast, nur auf diesem Gerät
+  const tbKey = (en) => "tb:" + fKey(fName(en.path)).replace(/\.html?$/, "").slice(0, 120);
+  const tbGet = (k) => { const x = items[k]; return x && typeof x === "object" ? x : null; };
+  const tbSig = (x) => JSON.stringify([x.st && typeof x.st === "object" ? Object.keys(x.st).sort().map(k => [k, x.st[k]]) : [], x.nz || "", x.n | 0, x.d | 0]);
+  const tbPosAll = () => { try { const o = JSON.parse(ls.get(LS_POS) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } };
+  function tbInit(en) {
+    const k = tbKey(en), x = tbGet(k) || {}, st = {};
+    if (x.st && typeof x.st === "object") Object.keys(x.st).slice(0, 300).forEach(n => { if (typeof x.st[n] === "string") st[n] = x.st[n]; });
+    return { st, nz: typeof x.nz === "string" ? x.nz : "", y: +tbPosAll()[k] || 0 };
+  }
+  // Stand über alle Blätter eines Eintrags: { n, d } nur von Blättern, die schon einmal bearbeitet wurden
+  function tbProg(sheets) {
+    let n = 0, d = 0;
+    sheets.forEach(en => { const x = tbGet(tbKey(en)); if (x && x.n > 0) { n += x.n | 0; d += clamp(x.d | 0, 0, x.n | 0); } });
+    return { n, d };
+  }
+  const tbNotes = (sheets) => sheets.map(en => { const x = tbGet(tbKey(en)); return x && typeof x.nz === "string" ? x.nz.trim() : ""; }).filter(Boolean);
+  let tbTimer = 0, tbNoStore = false, tbSaved = false;
+  // Gespeichert wird gebündelt nach kurzer Pause, beim Schliessen des Blatts und wenn die Seite in den Hintergrund geht sofort.
+  function tbFlush() { if (!tbTimer) return; clearTimeout(tbTimer); tbTimer = 0; tbSaved = true; commit(); readerProg(); }
+  function tbSave(m) {
+    const it = readerTop(); if (!it || !it.en || !m || typeof m !== "object") return;
+    if (!m.st || typeof m.st !== "object" || Array.isArray(m.st)) return;
+    const st = {}; let size = 0;
+    for (const n of Object.keys(m.st).slice(0, 300)) { const v = m.st[n]; if (typeof v !== "string") continue; size += n.length + v.length; st[n.slice(0, 200)] = v; }
+    if (size > 100000) return;
+    const n = clamp(+m.n | 0, 0, 999), next = { st, nz: typeof m.nz === "string" ? m.nz.slice(0, 20000) : "", n, d: clamp(+m.d | 0, 0, n) };
+    const k = tbKey(it.en), old = tbGet(k);
+    // Beim Öffnen meldet das Blatt nur seinen Stand. Gespeichert wird erst, wenn du etwas änderst, sonst könnte ein altes Gerät neuere Häkchen überschreiben.
+    if (!m.user || (old && tbSig(old) === tbSig(next))) return;
+    items[k] = Object.assign(next, { at: stamp() });
+    // Alles im Ablauf abgehakt: Der Eintrag im Plan ist erledigt
+    const b = readerBlock() || (PLAN && sheetId(it.en.path) ? PLAN.blocks.find(x => x.id === sheetId(it.en.path)) : null);
+    if (b && isStudy(b) && !pState(b) && n > 0 && next.d === n && (!old || (old.d | 0) < n)) {
+      items["l:" + b.id] = { s: "done", at: stamp() };
+      readerMsg("Alles im Ablauf abgehakt, der Eintrag im Plan ist jetzt erledigt ✓", false, ["Rückgängig", () => { readerMsg(""); setState(b, null); readerDone(); }]);
+      readerDone();
+    }
+    tbSaved = false; clearTimeout(tbTimer); tbTimer = setTimeout(tbFlush, 400); readerProg();
+  }
+  function tbPos(y) {
+    const it = readerTop(); if (!it || !it.en) return;
+    const all = tbPosAll(), k = tbKey(it.en); delete all[k]; all[k] = clamp(+y | 0, 0, 1e6);
+    const keys = Object.keys(all); keys.slice(0, Math.max(0, keys.length - 200)).forEach(x => { delete all[x]; });
+    ls.set(LS_POS, JSON.stringify(all));
+  }
+  // Zeile im Kopf des Lesers: wie viel im Ablauf abgehakt ist und ob gespeichert
+  function readerProg() {
+    const box = $("reader-st"); if (!box) return;
+    const it = rdr ? readerTop() : null;
+    if (!it || !it.en || fKind(it.en) !== "html") { box.textContent = ""; box.hidden = true; return; }
+    const x = tbGet(tbKey(it.en)), parts = [];
+    if (x && x.n > 0) parts.push(clamp(x.d | 0, 0, x.n | 0) + "/" + (x.n | 0) + " abgehakt");
+    if (tbNoStore) parts.push("speichert hier nicht");
+    else if (tbTimer) parts.push("speichert …");
+    else if (tbSaved) parts.push("gespeichert ✓");
+    box.textContent = parts.join(" · "); box.hidden = !parts.length;
+    box.className = "reader-st" + (tbNoStore ? " bad" : x && x.n > 0 && x.d >= x.n ? " ok" : "");
   }
   function readerMsg(text, bad, act) {
     const m = $("reader-msg"); m.hidden = !text; m.className = "reader-msg" + (bad ? " bad" : ""); m.replaceChildren();
@@ -2606,7 +2733,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   async function drawReader() {
     const it = readerTop(), seq = ++rdr.seq, body = $("reader-body"), b = readerBlock();
     $("reader-ttl").textContent = b ? ["Tagesblatt", b.f || b.k, dayLabel(b.d)].filter(Boolean).join(" · ") : it.en ? fName(it.en.path) : it.label;
-    $("reader-back").hidden = rdr.stack.length < 2; rdr.frame = null; readerMsg(""); readerDone();
+    $("reader-back").hidden = rdr.stack.length < 2; tbFlush(); rdr.frame = null; tbNoStore = false; tbSaved = false; readerMsg(""); readerDone(); readerProg();
     if (it.text != null) { body.replaceChildren(el("pre", null, it.text)); return; }
     if (it.dir != null) {
       const list = (fx.dirs.get(it.dir) || []).slice().sort((a, c) => a.path.localeCompare(c.path, "de", { numeric: true })), box = el("div", "flist");
@@ -2616,12 +2743,16 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     }
     body.replaceChildren(el("div", "empty", "Lädt …"));
     try {
-      const kind = fKind(it.en), blob = await fetchBlob(it.en), text = kind === "img" ? "" : await blob.text();
+      const kind = fKind(it.en);
+      // Ein Blatt: vorher kurz abgleichen, damit es mit dem neuesten Stand von allen Geräten startet
+      const [blob] = await Promise.all([fetchBlob(it.en), kind === "html" ? syncFresh() : null]);
+      const text = kind === "img" ? "" : await blob.text();
       if (!rdr || rdr.seq !== seq) return;
       if (kind === "html") {
-        // sandbox ohne allow-same-origin: Das Blatt darf rechnen und aufklappen, sieht aber weder den Speicher noch die Token dieser Seite
-        const f = el("iframe"); f.setAttribute("sandbox", "allow-scripts"); f.title = fName(it.en.path); f.srcdoc = withBridge(text);
-        body.replaceChildren(f); rdr.frame = f;
+        // sandbox ohne allow-same-origin: Das Blatt darf rechnen und aufklappen, sieht aber weder den Speicher noch die Token dieser Seite.
+        // Seinen eigenen Stand bekommt es von der Brücke mit.
+        const f = el("iframe"); f.setAttribute("sandbox", "allow-scripts"); f.title = fName(it.en.path); f.srcdoc = withBridge(text, tbInit(it.en));
+        body.replaceChildren(f); rdr.frame = f; readerProg();
       } else if (kind === "text") body.replaceChildren(el("pre", null, text));
       else { const img = el("img"); img.alt = fName(it.en.path); img.src = rawUrl(it.en); body.replaceChildren(img); }
     } catch (e) { if (rdr && rdr.seq === seq) body.replaceChildren(el("div", "err", filesErr(e.status))); }
@@ -2629,14 +2760,20 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   function closeReader() { const dlg = $("reader"); if (dlg.close && dlg.open) dlg.close(); else { dlg.removeAttribute("open"); readerClosed(); } }
   function readerClosed() {
     if (!rdr) return;
+    tbFlush();
     const f = rdr.focus; rdr = null; $("reader-body").replaceChildren(); document.documentElement.style.overflow = "";
     try { if (history.state && history.state.stReader) history.back(); } catch (e) {}
     if (f && f.isConnected && f.focus) f.focus();
+    // Was im Blatt geändert wurde, geht jetzt gleich in den Sync und nicht erst nach der Pause
+    syncNow();
   }
   // Ein Verweis aus dem Blatt: Adressen im Netz gehen in einem neuen Tab auf, alles andere wird im Repo gesucht.
   function readerLink(e) {
     if (!rdr || !rdr.frame || e.source !== rdr.frame.contentWindow || !e.data || typeof e.data !== "object") return;
     if (e.data.stClose) { closeReader(); return; }
+    if (e.data.stSave) { tbSave(e.data.stSave); return; }
+    if (e.data.stPos != null) { tbPos(e.data.stPos); return; }
+    if (e.data.stNoStore) { tbNoStore = true; readerProg(); readerMsg("Dieser Browser lässt das Blatt hier nicht speichern. Häkchen gehen beim Schliessen verloren.", true); return; }
     const h = typeof e.data.stOpen === "string" ? e.data.stOpen.trim().slice(0, 2000) : ""; if (!h) return;
     if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(h)) { const u = safeUrl(h.indexOf("//") === 0 ? "https:" + h : h); if (u) window.open(u, "_blank", "noopener"); return; }
     const hit = findRel(readerTop().en.path, h);
@@ -2811,10 +2948,21 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   }
 
   // ================= Sync über GitHub Gist =================
-  const GH = "https://api.github.com", FILE = "semester-tracker.json";
+  // DFILE: kleine Zusatzdatei im selben Gist. Wird die Seite geschlossen, bevor der Sync durch ist, landen die letzten Änderungen dort.
+  // Der nächste Sync auf irgendeinem Gerät übernimmt sie in die Hauptdatei und löscht sie wieder.
+  const GH = "https://api.github.com", FILE = "semester-tracker.json", DFILE = "semester-tracker-nachtrag.json";
   let token = ls.get(LS_TOKEN) || "";
   let gistId = ls.get(LS_GIST) || "";
-  let syncing = false, again = false, pushTimer = null;
+  let syncing = false, again = false, pushTimer = null, syncRun = null, lastSync = 0;
+  // Zeitstempel aller Einträge beim letzten erfolgreichen Sync. Was davon abweicht, ist noch nicht im Gist.
+  let syncedAt = null;
+  const atMap = (o) => { const m = {}; for (const k in o) { const x = o[k]; if (x && typeof x === "object") m[k] = String(x.at || ""); } return m; };
+  function unsynced() {
+    if (!syncedAt) return null;
+    const out = {}; let n = 0;
+    for (const k in items) { const x = items[k]; if (x && typeof x === "object" && syncedAt[k] !== String(x.at || "")) { out[k] = x; n++; } }
+    return n ? out : null;
+  }
 
   function status(kind, text) {
     $("led").className = "led " + (kind || ""); $("saveinfo").textContent = text;
@@ -2845,30 +2993,44 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     let g;
     try { g = await gh("/gists/" + id); }
     catch (e) { if (e.status === 404) { gistId = ""; ls.del(LS_GIST); return pull(); } throw e; }
-    const f = g.files && g.files[FILE]; if (!f) return { items: {} };
-    let txt = f.content;
-    if (f.truncated) txt = await (await fetch(f.raw_url, { cache: "no-store" })).text();
-    try { return JSON.parse(txt || "{}"); } catch (e) { return { items: {} }; }
+    const read = async (f) => {
+      let txt = f.content;
+      if (f.truncated) txt = await (await fetch(f.raw_url, { cache: "no-store" })).text();
+      try { const d = JSON.parse(txt || "{}"); return d && typeof d.items === "object" && d.items ? d.items : {}; } catch (e) { return {}; }
+    };
+    const f = g.files && g.files[FILE], df = g.files && g.files[DFILE];
+    const out = { items: f ? await read(f) : {} };
+    // Nachtrag von einem Gerät, das geschlossen wurde, bevor sein Sync durch war
+    if (df) { out.items = merge(out.items, await read(df)); out.delta = true; }
+    return out;
   }
-  async function push() {
+  async function push(clearDelta) {
     const files = { [FILE]: { content: JSON.stringify({ v: 3, items }) } };
+    if (clearDelta) files[DFILE] = null;
     if (gistId) await gh("/gists/" + gistId, { method: "PATCH", body: JSON.stringify({ files }) });
     else {
       const g = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "Semester Tracker (Daten)", public: false, files }) });
       gistId = g.id; ls.set(LS_GIST, gistId);
     }
   }
-  async function sync() {
-    if (!token || editing) return;
-    if (syncing) { again = true; return; }
-    syncing = true; status("", "Synchronisiere …");
+  // Gibt ein Versprechen zurück, das erfüllt ist, wenn der laufende oder neue Abgleich durch ist.
+  function sync() {
+    if (!token || editing) return Promise.resolve();
+    if (syncing) { again = true; return syncRun || Promise.resolve(); }
+    syncing = true; syncRun = doSync(); return syncRun;
+  }
+  async function doSync() {
+    status("", "Synchronisiere …");
     try {
       const remote = await pull();
       const remoteItems = (remote && typeof remote.items === "object" && remote.items) || {};
       const before = canon(items);
       items = merge(items, remoteItems); ensureLegacy();
       saveLocal(); if (canon(items) !== before) render();
-      if (!remote || canon(items) !== canon(remoteItems)) await push();
+      // Der Stand, der jetzt hochgeht. Was während des Hochladens dazukommt, bleibt als ungesynct markiert.
+      const snap = atMap(items);
+      if (!remote || remote.delta || canon(items) !== canon(remoteItems)) await push(!!(remote && remote.delta));
+      syncedAt = snap; lastSync = Date.now();
       const t = new Date();
       status("ok", "Synchronisiert um " + pad(t.getHours()) + ":" + pad(t.getMinutes()));
     } catch (e) {
@@ -2880,7 +3042,31 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
       if (again) { again = false; sync(); }
     }
   }
-  function schedulePush() { if (editing) return; if (!token) { status("", "Lokal gespeichert (nur dieses Gerät)"); return; } clearTimeout(pushTimer); pushTimer = setTimeout(sync, 1200); }
+  function schedulePush() { if (editing) return; if (!token) { status("", "Lokal gespeichert (nur dieses Gerät)"); return; } clearTimeout(pushTimer); pushTimer = setTimeout(() => { pushTimer = null; sync(); }, 1200); }
+  // Sofort abgleichen, wenn noch etwas wartet: beim Schliessen eines Blatts und wenn die Seite in den Hintergrund geht
+  function syncNow() {
+    if (!token || editing) return;
+    if (pushTimer || unsynced() || !syncedAt) { clearTimeout(pushTimer); pushTimer = null; sync(); }
+  }
+  // Vor dem Öffnen eines Blatts kurz abgleichen, damit Häkchen von einem anderen Gerät schon drin sind. Höchstens 2,5 Sekunden warten.
+  function syncFresh() {
+    if (!token || editing || Date.now() - lastSync < 30000) return Promise.resolve();
+    return Promise.race([sync(), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
+  }
+  // Die Seite wird geschlossen: Was noch nicht im Gist ist, geht als Nachtrag mit. keepalive lässt die Anfrage den Tab überleben,
+  // erlaubt aber nur kleine Pakete. Klappt es nicht, bleibt alles lokal gespeichert und geht beim nächsten Öffnen hoch.
+  let lastNachtrag = "";
+  function sendNachtrag() {
+    if (!token || !gistId || editing) return;
+    const d = unsynced(); if (!d) return;
+    const body = JSON.stringify({ files: { [DFILE]: { content: JSON.stringify({ v: 3, items: d }) } } });
+    if (body.length > 60000 || body === lastNachtrag) return;
+    lastNachtrag = body;
+    try {
+      fetch(GH + "/gists/" + gistId, { method: "PATCH", body, keepalive: true, cache: "no-store",
+        headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json" } }).catch(() => {});
+    } catch (e) {}
+  }
 
   $("connect").onclick = async () => {
     const v = $("token").value.trim(); if (!v) { $("token").focus(); return; }
@@ -2891,6 +3077,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   $("disconnect").onclick = () => { token = ""; gistId = ""; ls.del(LS_TOKEN); ls.del(LS_GIST); syncUi(); status("", "Lokal gespeichert (nur dieses Gerät)"); checkSyncAdmin(); };
   $("sync-now").onclick = () => sync();
   document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") { tbFlush(); sendNachtrag(); syncNow(); return; }
     if (document.visibilityState !== "visible") return;
     // Blieb die Seite über Mitternacht offen, stimmt "heute" nicht mehr: neu laden, ausser es wird gerade etwas bearbeitet
     if (ymd(new Date()) !== TODAY && !draft && !pEdit && !pImp && !editing && !rdr && !(up && up.phase === "run")) { location.reload(); return; }
@@ -2939,6 +3126,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   $("files-logout").onclick = filesLogout;
   $("files-dir").onchange = (e) => { const f = e.target.files; if (f && f.length && PLAN) upScan(f); e.target.value = ""; };
   window.addEventListener("beforeunload", (e) => { if (up && up.phase === "run") { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("pagehide", () => { tbFlush(); sendNachtrag(); });
   $("reader-close").onclick = closeReader;
   $("reader-back").onclick = () => { if (rdr && rdr.stack.length > 1) { rdr.stack.pop(); drawReader(); } };
   $("reader-done").onclick = () => { const b = rdr && readerBlock(); if (b) { setState(b, pState(b) === "done" ? null : "done"); readerDone(); } };
