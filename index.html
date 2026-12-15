@@ -2589,6 +2589,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
   // - angetippte Verweise meldet es an die Seite,
   // - es gibt dem Blatt einen Ersatz für localStorage. Der startet mit dem gespeicherten Stand dieses Blatts, und jede Änderung geht sofort an die Seite,
   //   die sie in deinen Einträgen speichert und synchronisiert. Das Blatt sieht dabei nur seinen eigenen Stand, nichts anderes aus dem Tracker,
+  // - es verbindet jede Zeile im Ablauf mit den Kästchen, zu denen sie gehört (Aufgaben, Wiederholung, Schnelltest, Abfrage): Abhaken an einer Stelle hakt die andere mit ab,
   // - es zählt die Häkchen im Ablauf, hängt unter „Fehlerliste“ ein Textfeld an und merkt sich, wie weit du gescrollt hast.
   // Die Funktion läuft im Blatt und darf deshalb nichts von aussen benutzen.
   const BRIDGE_FN = function (init) {
@@ -2606,7 +2607,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") post({ stClose: 1 }); });
 
     var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
-    var S = {}, src = init.st || {}, note = typeof init.nz === "string" ? init.nz : "", timer = 0, ok = false, k;
+    var S = {}, src = init.st || {}, note = typeof init.nz === "string" ? init.nz : "", timer = 0, ok = false, quiet = false, k;
     for (k in src) if (has(src, k) && typeof src[k] === "string") S[k] = src[k];
     var steps = function () {
       var box = document.getElementById("ablauf"), l = (box || document).querySelectorAll('input[type="checkbox"]'), d = 0, i;
@@ -2615,7 +2616,7 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
       return [l.length, d];
     };
     var send = function (user) { clearTimeout(timer); timer = 0; var p = steps(); post({ stSave: { st: S, nz: note, n: p[0], d: p[1], user: !!user } }); };
-    var soon = function () { if (!timer) timer = setTimeout(function () { send(true); }, 0); };
+    var soon = function () { if (!timer && !quiet) timer = setTimeout(function () { send(true); }, 0); };
     var store = {
       getItem: function (k) { k = String(k); return has(S, k) ? S[k] : null; },
       setItem: function (k, v) { S[String(k)] = String(v); soon(); },
@@ -2626,6 +2627,55 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
     Object.defineProperty(store, "length", { get: function () { return Object.keys(S).length; } });
     try { Object.defineProperty(window, "localStorage", { configurable: true, enumerable: true, get: function () { return store; } }); ok = window.localStorage === store; } catch (e) {}
     if (!ok) post({ stNoStore: 1 });
+
+    // Ablauf und Aufgaben verbinden. Eine Zeile gehört zu Kästchen weiter unten, wenn sie data-link="a1 a2" trägt (data-k oder id eines Abschnitts)
+    // oder ihr Text so beginnt: „Aufgabe 3“, „Aufgabe 3 bis 5“, „Aufgabe 6 und 7“, „Aufgabe 4.4“ (sucht 4.4 im Titel der Aufgabe),
+    // „Wiederholung …“ (Abschnitt wdh), „Schnelltest …“ (Abschnitt clicker), „Abfrage …“ (Abschnitt abfrage).
+    var links = [], busy = false, arr = function (l) { return Array.prototype.slice.call(l); };
+    var boxesIn = function (el) { return el ? arr(el.querySelectorAll('input[type="checkbox"]')) : []; };
+    var linkUp = function () {
+      var ab = document.getElementById("ablauf"); if (!ab) return;
+      var all = boxesIn(document), tasks = [];
+      arr(document.querySelectorAll("article.task")).forEach(function (a) {
+        var h = a.querySelector("h3"), c = h && h.querySelector('input[type="checkbox"]'); if (!c) return;
+        var t = (h.textContent || "").replace(/\s+/g, " ").trim(), m = /^Aufgabe\s+(\d+)(?![.\d])/i.exec(t);
+        tasks.push({ cb: c, n: m ? +m[1] : 0, t: t.toLowerCase() });
+      });
+      var sec = function (ids) { for (var i = 0; i < ids.length; i++) { var e = document.getElementById(ids[i]); if (e) return boxesIn(e); } return []; };
+      boxesIn(ab).forEach(function (cb) {
+        var row = cb.closest("tr,li,p,label") || cb.parentNode, own = cb.getAttribute("data-link") || (row.getAttribute && row.getAttribute("data-link")) || "", got = [], m;
+        var txt = ((row.tagName === "TR" && row.lastElementChild ? row.lastElementChild : row).textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+        if (own) own.split(/[\s,]+/).forEach(function (x) {
+          if (!x) return;
+          all.forEach(function (c) { if (c.getAttribute("data-k") === x) got.push(c); });
+          var e = document.getElementById(x); if (e && e.tagName !== "INPUT") got = got.concat(boxesIn(e));
+        });
+        else if ((m = /^aufgaben?\s+(\d+)(?![.\d])(?:\s*(bis|und|-|\u2013)\s*(\d+)(?![.\d]))?/.exec(txt))) {
+          var a = +m[1], b = m[3] ? +m[3] : a, lo = Math.min(a, b), hi = Math.max(a, b);
+          tasks.forEach(function (t) { if (m[2] === "und" ? t.n === a || t.n === b : t.n >= lo && t.n <= hi && hi - lo < 30) got.push(t.cb); });
+        } else if ((m = /^aufgabe\s+(\d+\.\d+)(?!\d)/.exec(txt))) {
+          var re = new RegExp("aufgabe\\s+" + m[1].replace(".", "\\.") + "(?![.\\d])");
+          tasks.forEach(function (t) { if (re.test(t.t)) got.push(t.cb); });
+        } else if (/^wiederholung/.test(txt)) got = sec(["wdh", "wiederholung"]);
+        else if (/^schnelltest/.test(txt)) got = sec(["clicker", "schnelltest"]);
+        else if (/^abfrage/.test(txt)) got = sec(["abfrage"]);
+        got = got.filter(function (c, i) { return c !== cb && !ab.contains(c) && got.indexOf(c) === i; });
+        if (got.length) links.push({ row: cb, boxes: got });
+      });
+    };
+    // Setzt ein Kästchen und löst „change“ aus, damit das Blatt es wie einen Klick speichert und die Zeile durchstreicht
+    var setBox = function (c, v) { if (c.checked === v) return; c.checked = v; c.dispatchEvent(new Event("change", { bubbles: true })); };
+    var allOn = function (l) { for (var i = 0; i < l.length; i++) if (!l[i].checked) return false; return true; };
+    var follow = function (c) {
+      busy = true;
+      try {
+        links.forEach(function (L) {
+          if (L.row === c) L.boxes.forEach(function (x) { setBox(x, c.checked); });
+          else if (L.boxes.indexOf(c) >= 0) setBox(L.row, allOn(L.boxes));
+        });
+      } finally { busy = false; }
+    };
+    document.addEventListener("change", function (e) { var c = e.target; if (!busy && c && c.type === "checkbox") follow(c); });
 
     var y = +init.y || 0, yt = 0;
     window.addEventListener("scroll", function () { clearTimeout(yt); yt = setTimeout(function () { post({ stPos: Math.round(window.scrollY || 0) }); }, 300); }, { passive: true });
@@ -2640,6 +2690,11 @@ textarea.inp { height: auto; min-height: 76px; resize: vertical; line-height: 1.
         ta.addEventListener("input", function () { note = ta.value.slice(0, 20000); fit(); send(true); });
         sec.appendChild(ta); setTimeout(fit, 0);
       }
+      // Verbinden und einen älteren Stand angleichen: Was an einer der beiden Stellen abgehakt ist, gilt als erledigt.
+      // Das allein wird nicht gespeichert, erst mit deiner nächsten Änderung.
+      linkUp(); quiet = true; busy = true;
+      try { links.forEach(function (L) { if (L.row.checked) L.boxes.forEach(function (x) { setBox(x, true); }); else if (allOn(L.boxes)) setBox(L.row, true); }); }
+      finally { busy = false; quiet = false; }
       send(false);
     });
   };
